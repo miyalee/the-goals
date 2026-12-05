@@ -18,7 +18,7 @@ export const MEMBER_TAGS = ["#Information", "#Information", "#Information", "#In
 
 const HOUSEHOLD_RANKS = ["Brisbane 54.5", "Sydney 53.4", "Adelaide 47.4"];
 
-// One entry per analysis screen; "summary" blocks are drawn by renderSummaryBlock()
+// One entry per analysis screen; "summary" blocks are drawn by SummaryBlock
 export const STEPS = [
     {
         id: "candidate-cities",
@@ -80,7 +80,7 @@ export const STEPS = [
             },
             {
                 type: "bullets",
-                heading: "Big cities keep the crown,<br />but smaller markets quietly rise.",
+                heading: "Big cities keep the crown,\nbut smaller markets quietly rise.",
                 centered: true,
                 items: [
                     "ICT and nursing jobs grew differently from 2015 to 2025, with big cities taking up most of the chart.",

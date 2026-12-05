@@ -2,7 +2,7 @@
 
 Live demo: https://miyalee.github.io/the-goals/
 
-A frontend demo that walks Maya (Nursing) and Alex (ICT) from setup to a shared city recommendation. Vanilla JavaScript, CSS and Vite, built from the Figma file `DDSS`, Page 2.
+A frontend demo that walks Maya (Nursing) and Alex (ICT) from setup to a shared city recommendation. React 19, CSS and Vite, built from the Figma file `DDSS`, Page 2.
 
 ## Run locally
 
@@ -43,9 +43,14 @@ cd .. && rm -rf dist
 the-goals/
 ├── index.html
 ├── src/
-│   ├── app.js          # State, routes and events
+│   ├── main.jsx        # Mounts <App /> into #app-root
+│   ├── App.jsx         # State and hash routes (with browser back support)
+│   ├── components/
+│   │   ├── SetupScreen.jsx     # Members and cities
+│   │   ├── AnalysisScreen.jsx  # Step bar, chart, summary and footer
+│   │   ├── SummaryBlock.jsx    # One component per summary block type
+│   │   └── common.jsx          # Header, Avatar, Person, HelpBadge
 │   ├── data.js         # Cities, members and the 9 analysis steps (titles, summary copy)
-│   ├── components.js   # HTML render functions
 │   ├── assets.js       # Image URLs for Vite
 │   └── styles.css
 ├── assets/
