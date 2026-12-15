@@ -54,7 +54,7 @@ the-goals/
 │   │   └── styles.css
 │   └── assets/             # Static chart images, icons and avatars
 ├── api/                    # Node.js + TypeScript backend in progress
-│   ├── src/                # Health endpoint, database pool and shared types
+│   ├── src/                # API routes, scoring, database pool and shared types
 │   ├── db/                 # PostgreSQL schema and CSV import scripts
 │   └── data/               # Job demand dataset
 ├── compose.yml             # Local PostgreSQL 16 service
@@ -81,4 +81,15 @@ npm run typecheck
 npm run dev
 ```
 
-The current API exposes `GET http://localhost:8080/api/health`. Database schema and CSV import scripts are in `api/db/`; scoring endpoints and frontend API integration are still being implemented. The frontend currently runs independently with static demo data.
+The local API exposes these GET endpoints on `http://localhost:8080`:
+
+| Endpoint | Response |
+|---|---|
+| `/api/health` | Process liveness (`{ "ok": true }`); does not check the database |
+| `/api/cities` | Eight cities with coordinates |
+| `/api/occupations` | Available occupation codes and titles |
+| `/api/scores?occupations=2H,26` | Per-member city scores and household rankings for one or two occupation codes |
+
+Initialize an empty database from the repository root using `docker compose exec db psql -U goals -d goals -f /db/schema.sql`, then `docker compose exec db psql -U goals -d goals -f /db/import.sql`. These scripts import the included 74,496-row dataset; reruns skip existing primary keys rather than updating values.
+
+Run `npm test` in `api/` for scoring tests. Scores are normalized across all eight cities, and household rankings use the weaker member score. The frontend still runs independently with static demo data; frontend integration and deployment of the business API are pending.
