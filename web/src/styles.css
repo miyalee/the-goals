@@ -755,21 +755,44 @@ p {
     contain: size;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 20px;
+    min-width: 0;
+    min-height: 0;
 }
 
 .summary {
     display: flex;
-    flex: 0 1 auto;
+    flex: 1;
     flex-direction: column;
     gap: 20px;
     min-height: 0;
     padding: 22px 25px;
     border-width: 2px;
+    overflow: hidden;
+}
+
+/* The controls float above the full-height scroll area on a transparent layer. */
+.summary__body {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    --assistant-height: 130px;
+}
+
+.summary__content {
+    height: 100%;
+    padding-bottom: calc(var(--assistant-height) + 16px);
+    scroll-padding-bottom: calc(var(--assistant-height) + 16px);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
     overflow-y: auto;
+    overscroll-behavior-y: contain;
     scrollbar-width: thin;
     scrollbar-color: #d8cdf3 transparent;
+}
+
+.summary__content > * {
+    flex-shrink: 0;
 }
 
 .summary--highlight {
@@ -778,6 +801,7 @@ p {
 }
 
 .summary__title {
+    flex: none;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -1128,9 +1152,19 @@ p {
 }
 
 .assistant {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 1;
+    background: transparent;
+    pointer-events: none;
     display: flex;
     flex-direction: column;
     gap: 10px;
+}
+
+.assistant__form,
+.assistant .prompt-chip {
+    pointer-events: auto;
 }
 
 .assistant__chips {
@@ -1140,15 +1174,15 @@ p {
 }
 
 .prompt-chip {
-    min-height: 34px;
-    padding: 0 10px;
+    min-height: 24px;
+    padding: 0 7px;
     background: var(--chip);
     border: none;
-    border-radius: 8px;
+    border-radius: 6px;
     color: #ffffff;
-    font-size: 12px;
+    font-size: 8.4px;
     font-weight: 500;
-    line-height: 17.6px;
+    line-height: 12.32px;
 }
 
 .prompt-chip:hover {
@@ -1238,25 +1272,6 @@ p {
     gap: 22px;
 }
 
-.footer__up-next {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-}
-
-.footer__up-next span {
-    color: #9297a3;
-    font-size: 9.8px;
-    line-height: 16px;
-}
-
-.footer__up-next strong {
-    color: #667083;
-    font-size: 10.7px;
-    font-weight: 500;
-    line-height: 17.6px;
-}
-
 /* Smaller screens */
 
 @media (max-width: 1100px) {
@@ -1300,7 +1315,8 @@ p {
     }
 
     .summary {
-        overflow: visible;
+        flex: none;
+        height: clamp(380px, 70dvh, 640px);
     }
 }
 
@@ -1406,10 +1422,7 @@ p {
         padding: 12px 16px;
     }
 
-    .footer__up-next {
-        display: none;
     }
-}
 
 
 .chart-panel__error { color: #b42318; }
@@ -1579,3 +1592,83 @@ p {
 @media (prefers-reduced-motion: reduce) {
     .scatter__active-overlay .scatter__bubble, .scatter__active-overlay .scatter__label { animation: none; }
 }
+
+/* Live rankings use the same ordered member palette as the chart. */
+.live-summary { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.live-summary__heading { display: flex; flex-direction: column; gap: 4px; }
+.live-summary__heading h3 { margin: 0; color: #414555; font-size: 14px; font-weight: 650; }
+.live-summary__heading > span { font-size: 10px; color: #969aaa; }
+.live-rankings { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 8px; }
+.live-rankings__member { border-radius: 11px; padding: 9px; background: color-mix(in srgb, var(--member-color) 8%, white); }
+.live-rankings__identity { display: flex; align-items: center; gap: 7px; font-size: 13px; }
+.live-rankings__identity .live-rankings__dot { margin-left: auto; }
+.live-rankings__dot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--member-color); }
+.live-rankings__occupation { margin-top: 5px; font-size: 10px; line-height: 1.45; color: #848494; overflow-wrap: anywhere; }
+.live-rankings__list { display: grid; gap: 3px; list-style: none; margin: 10px 0 0; padding: 0; }
+.live-rankings__list li { display: flex; align-items: center; gap: 5px; min-height: 29px; border-radius: 6px; padding: 3px 0; }
+.live-rankings__position { color: var(--member-color); font-size: 10px; font-weight: 700; width: 10px; flex: none; }
+.live-rankings__city { font-size: 11px; color: #525566; line-height: 1.35; }
+.live-rankings__value { font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; margin-left: auto; white-space: nowrap; color: #343746; }
+.summary-insights { display: grid; gap: 12px; border-top: 1px solid #eeedf3; padding-top: 14px; }
+.summary-insights__item { border-left: 2px solid var(--member-color); padding-left: 10px; }
+.summary-insights__name { color: #444655; font-size: 11px; font-weight: 650; }
+.summary-insights__item p, .summary-insight { margin-top: 5px; color: #777b8b; font-size: 11px; line-height: 1.65; }
+.live-medals { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.live-medals li { display: flex; align-items: center; gap: 9px; padding: 11px 10px; background: #f8f7fb; border-radius: 10px; color: #5e5a70; font-size: 12px; }
+.live-medals li.is-first { background: #f0eafa; color: #583d82; }
+.live-medals img { width: 24px; height: 26px; object-fit: contain; flex: none; }
+.live-medals strong { margin-left: auto; font-size: 14px; font-variant-numeric: tabular-nums; }
+.recommendation-lead { padding: 16px; border-radius: 12px; background: #f3eefb; }
+.recommendation-lead > span { display: block; color: #9986b6; font-size: 10px; }
+.recommendation-lead > strong { display: block; margin-top: 5px; color: #4e3575; font-size: 21px; line-height: 1.3; letter-spacing: -0.4px; }
+.recommendation-lead > p { margin-top: 8px; color: #6a489a; font-size: 27px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.recommendation-lead > p span { font-size: 11px; font-weight: 400; color: #9b8caf; }
+.score-breakdown { padding-top: 14px; border-top: 1px solid #ebe6f2; }
+.score-breakdown h4 { margin: 0 0 8px; font-size: 11px; font-weight: 600; color: #757080; }
+.score-breakdown__row { display: flex; align-items: center; gap: 7px; margin: 8px 0; font-size: 11px; color: #62606e; }
+.score-breakdown__row strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+.score-breakdown > p { font-size: 10px; line-height: 1.6; color: #9993a4; }
+@media (min-width: 600px) and (max-width: 900px) {
+    .live-rankings { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+}
+
+/* Keep the leading city and all three medals easy to scan. */
+.recommendation-lead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; padding: 12px; }
+.recommendation-lead > span { grid-column: 1 / -1; }
+.recommendation-lead > strong { margin: 0; font-size: 18px; align-self: center; }
+.recommendation-lead > p { margin: 0; font-size: 22px; align-self: center; }
+.live-rankings__occupation { min-height: 29px; }
+
+/* Long names stay on one line; a portal keeps the full-name popup out of scroll clipping. */
+.truncated-text { display: block; min-width: 0; max-width: 100%; }
+.truncated-text__value { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.truncated-text__value[tabindex] { cursor: help; }
+.full-name-tooltip {
+    position: fixed;
+    z-index: 1000;
+    display: block;
+    padding: 9px 12px;
+    border: 1px solid #e9e6ef;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 5px 18px rgba(40, 31, 64, 0.12);
+    color: #444052;
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    pointer-events: none;
+}
+.live-rankings__occupation { min-height: 0; }
+.live-rankings__city, .live-medals__city { flex: 1; min-width: 0; }
+.live-rankings__value, .live-medals strong { flex: none; }
+.scatter__legend-text { min-width: 0; }
+.summary-reading h4 { margin: 0 0 9px; color: #444655; font-size: 12px; font-weight: 650; }
+.summary-reading p { margin-top: 9px; color: #777b8b; font-size: 11px; line-height: 1.7; }
+.summary-reading p strong { color: #585a6b; font-weight: 650; }
+.summary-reading .summary-reading__context { color: #9792a2; font-size: 10px; }
+
+.live-rankings__member, .live-rankings__list li { min-width: 0; }
+.live-rankings__list { min-width: 0; grid-template-columns: minmax(0, 1fr); }

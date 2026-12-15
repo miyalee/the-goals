@@ -1,3 +1,4 @@
+import TruncatedText from "./TruncatedText.tsx";
 import type { Member } from "../data.ts";
 import { AVATARS, ICONS } from "../assets.ts";
 
@@ -30,7 +31,7 @@ export function Person({ member, size }: { member: Member; size: number }) {
         <span className={`person person--${member.id}`}>
             <Avatar memberId={member.id} size={size} />
             <strong className="person__name">{member.name}</strong>
-            <span className="person__occupation">{member.occupation.title}</span>
+            <TruncatedText className="person__occupation" text={member.occupation.title} />
         </span>
     );
 }

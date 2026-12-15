@@ -2,7 +2,7 @@
 
 Live demo: https://miyalee.github.io/the-goals/
 
-A React + TypeScript frontend for exploring Australian job markets by occupation. Context shares member and city selections, and the Job stability screen uses live API data with interactive D3 charts. The other charts and recommendation summaries remain labelled static examples while the backend integration is being completed. The existing GitHub Pages release remains the earlier standalone demo until the business API is deployed.
+A React + TypeScript frontend for exploring Australian job markets by occupation. Context shares member and city selections, and the Job stability screen uses live API data with interactive D3 charts. The other charts remain labelled static examples while the backend integration is being completed. The existing GitHub Pages release remains the earlier standalone demo until the business API is deployed.
 
 ## Run locally
 
@@ -72,7 +72,7 @@ the-goals/
 - `#/setup`: Setup 1 (Maya only). "Add Another Member" adds Alex (Setup 2); the × removes Alex.
 - `#/analysis/<step-id>`: the 7 analysis screens. Step ids are in `web/src/data.ts`.
 
-The Job stability chart is interactive and reads the scoring API. Other chart images and summary rankings are marked as examples and do not update yet. The prompt chips, AI assistant input and "Export Final Report" are visual only. Selection persists while navigating, but resets on a browser refresh.
+The Job stability chart is interactive and reads the scoring API. Right-hand rankings and concise comparisons use live scores and selected cities. Other chart images remain marked as static examples. The prompt chips, AI assistant input and "Export Final Report" are visual only. Selection persists while navigating, but resets on a browser refresh.
 
 ## Backend development (in progress)
 
@@ -97,4 +97,4 @@ The local API exposes these GET endpoints on `http://localhost:8080`:
 
 Initialize an empty database from the repository root using `docker compose exec db psql -U goals -d goals -f /db/schema.sql`, then `docker compose exec db psql -U goals -d goals -f /db/import.sql`. These scripts import the included 74,496-row dataset; reruns skip existing primary keys rather than updating values.
 
-Run `npm test` in `api/` for scoring tests. Scores are normalized across all eight cities, and household rankings use the weaker member score. The frontend now loads occupations and scores from this local API. Production API deployment, live recommendation rankings and the remaining charts are pending.
+Run `npm test` in `api/` for scoring tests. Scores are normalized across all eight cities, and household rankings use the weaker member score. The frontend now loads occupations and scores from this local API. Production API deployment and the remaining charts are pending. Run `npm test` in `web/` with Node.js 24+ to verify ranking and summary logic.

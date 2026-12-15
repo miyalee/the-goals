@@ -1,123 +1,70 @@
-import { Fragment } from "react";
-import type { ReactNode } from "react";
+import TruncatedText from "./TruncatedText.tsx";
+import type { CSSProperties } from "react";
+import type { ScoresResponse } from "../../../api/src/types.ts";
 import type { SummaryBlock as Block } from "../data.ts";
-import { useAnalysis } from "../state/AnalysisContext.tsx";
 import { CITIES, cityName } from "../data.ts";
+import { useAnalysis } from "../state/AnalysisContext.tsx";
+import { memberColor } from "../charts/memberColors.ts";
+import { demandLabel, growthLabel, householdInsight, memberInsight, rankCities, scoreLabel, selectedHousehold } from "../summary.ts";
 import { ICONS } from "../assets.ts";
-import { Avatar, HelpBadge, Person } from "./common.tsx";
-
-function NumberedList({ items, color }: { items: string[]; color: string }) {
-    return (
-        <ol className="numbered-list">
-            {items.map((item, index) => (
-                <li className="numbered-list__item" key={item}>
-                    <span className={`numbered-list__number numbered-list__number--${color}`}>{index + 1}</span>
-                    {item}
-                </li>
-            ))}
-        </ol>
-    );
-}
-
-function Subheading({ block }: { block: { title: string; titleSmall?: string } }) {
-    return (
-        <h3 className="summary__subheading">
-            {block.title}
-            {block.titleSmall && <> <small>{block.titleSmall}</small></>}
-        </h3>
-    );
-}
-
-function Bullet({ dot = "grey", children }: { dot?: string; children: ReactNode }) {
-    return (
-        <li className="bullets__item">
-            <span className={`bullets__dot bullets__dot--${dot}`}></span>
-            <div className="bullets__text">{children}</div>
-        </li>
-    );
-}
-
-// "\n" in a heading becomes a line break
-function Lines({ text }: { text: string }) {
-    return text.split("\n").map((line, index) => (
-        <span key={index}>
-            {index > 0 && <br />}
-            {line}
-        </span>
-    ));
-}
-
-function Bullets({ block }: { block: Extract<Block, { type: "bullets" }> }) {
-    let heading = null;
-    if (block.avatar) {
-        heading = (
-            <h3 className="bullets__heading">
-                <Avatar memberId={block.avatar} size={26} />
-                <span>{block.heading}</span>
-            </h3>
-        );
-    } else if (block.heading) {
-        heading = (
-            <h3 className={`bullets__heading ${block.centered ? "is-centered" : ""}`}>
-                <Lines text={block.heading} />
-            </h3>
-        );
-    }
-
-    return (
-        <div className="bullets">
-            {heading}
-            <ul className="bullets__list">
-                {block.items.map((item) => (
-                    <Bullet dot={block.dot} key={item}>
-                        {item}
-                    </Bullet>
-                ))}
-            </ul>
-        </div>
-    );
-}
+import { Avatar } from "./common.tsx";
 
 function CityOverview() {
     const { selectedCityIds } = useAnalysis();
-    const cities = selectedCityIds.map(cityName);
-    const count = cities.length;
-    const all = count === CITIES.length ? "all " : "";
-    const noun = count === 1 ? "candidate city" : "candidate cities";
-
     return (
-        <ul className="bullets__list bullets__list--spaced">
-            <Bullet>
-                <p className="bullets__lead">
-                    You've selected {all}
-                    <strong>
-                        {count} {noun}
-                    </strong>
-                    . Explore their locations on the map.
-                </p>
-                <div className="city-tags">
-                    {cities.map((city) => (
-                        <span className="city-tag" key={city}>
-                            {city}
-                        </span>
-                    ))}
-                </div>
-            </Bullet>
-            <Bullet>Job opportunities vary by city and occupation. Let's find out where the opportunities are!</Bullet>
-        </ul>
+        <div className="summary__group">
+            <p className="bullets__lead">You've selected {selectedCityIds.length === CITIES.length ? "all " : ""}<strong>{selectedCityIds.length} candidate {selectedCityIds.length === 1 ? "city" : "cities"}</strong>.</p>
+            <div className="city-tags">
+                {selectedCityIds.map((id) => <span className="city-tag" key={id}>{cityName(id)}</span>)}
+            </div>
+            <p className="summary-insight">Compare demand, growth and stability for your selected occupations.</p>
+        </div>
     );
 }
 
-function Rankings({ block }: { block: Extract<Block, { type: "rankings" }> }) {
-    const { members } = useAnalysis();
+function Rankings({ block, scores }: { block: Extract<Block, { type: "rankings" }>; scores: ScoresResponse }) {
+    const { members, selectedCityIds } = useAnalysis();
+    const views = members.map((member, index) => ({
+        member,
+        index,
+        cities: rankCities(scores.members[index]?.cities ?? [], selectedCityIds, block.metric),
+    }));
     return (
-        <div className="summary__group">
-            <Subheading block={block} />
-            <div className="person-cards">
-                {members.map((member) => (
-                    <div className={`person-card person-card--${member.id}`} key={member.id}>
-                        <Person member={member} size={26} />
-                        <NumberedList items={block[member.id]} color={member.id === "maya" ? "orange" : "blue"} />
+        <div className="live-summary">
+            <div className="live-summary__heading">
+                <h3>{block.title}</h3>
+                <span>{block.unit}</span>
+            </div>
+            <div className="live-rankings">
+                {views.map(({ member, index, cities }) => (
+                    <section className="live-rankings__member" style={{ "--member-color": memberColor(index) } as CSSProperties} key={member.id} aria-label={member.name + " " + block.title}>
+                        <div className="live-rankings__identity"><Avatar memberId={member.id} size={23} /><strong>{member.name}</strong><span className="live-rankings__dot" /></div>
+                        <TruncatedText className="live-rankings__occupation" text={member.occupation.title} />
+                        <ol className="live-rankings__list">
+                            {cities.slice(0, 4).map((city, rank) => (
+                                <li key={city.cityId}>
+                                    <span className="live-rankings__position">{rank + 1}</span>
+                                    <TruncatedText className="live-rankings__city" text={cityName(city.cityId)} />
+                                    <strong className="live-rankings__value">{block.metric === "current2025" ? demandLabel(city.current2025) : block.metric === "growthPct" ? growthLabel(city.growthPct) : scoreLabel(city.stabilityScore)}</strong>
+                                </li>
+                            ))}
+                        </ol>
+                    </section>
+                ))}
+            </div>
+            <div className="summary-insights" aria-label="Chart explanation and examples">
+                {block.metric === "stabilityScore" && (
+                    <section className="summary-reading" aria-label="How to read this chart">
+                        <h4>How to read this chart</h4>
+                        <p><strong>Horizontal · Growth.</strong> Change in average monthly hiring demand from 2019 to 2025. Right of zero means higher demand; left means lower demand.</p>
+                        <p><strong>Vertical · Stability.</strong> How consistently hiring demand behaved from May 2010 to December 2025. Higher scores suggest smaller fluctuations relative to average demand, compared with the same occupation across all eight cities.</p>
+                        <p className="summary-reading__context">These describe past demand patterns, not a forecast of job security.</p>
+                    </section>
+                )}
+                {views.map(({ member, index, cities }) => (
+                    <div className="summary-insights__item" style={{ "--member-color": memberColor(index) } as CSSProperties} key={member.id}>
+                        <span className="summary-insights__name">{member.name}</span>
+                        <p>{memberInsight(cities, block.metric)}</p>
                     </div>
                 ))}
             </div>
@@ -125,102 +72,70 @@ function Rankings({ block }: { block: Extract<Block, { type: "rankings" }> }) {
     );
 }
 
-function Trends({ block }: { block: Extract<Block, { type: "trends" }> }) {
-    const { members } = useAnalysis();
-    return (
-        <div className="summary__group">
-            <Subheading block={block} />
-            <div className="person-cards">
-                {members.map((member) => (
-                    <div className={`person-card person-card--${member.id} person-card--trend`} key={member.id}>
-                        <Person member={member} size={26} />
-                        <div className={member.id === "maya" ? "trend trend--up" : "trend trend--down"}>
-                            <img src={member.id === "maya" ? ICONS.trendUp : ICONS.trendDown} alt={member.id === "maya" ? "Rising" : "Falling"} />
-                            <span>Job Demand</span>
-                        </div>
-                    </div>
-                ))}
-            </div>
-        </div>
-    );
-}
-
-function Couple({ size }: { size: number }) {
-    const { members } = useAnalysis();
-    return (
-        <div className="couple">
-            {members.map((member, index) => (
-                <Fragment key={member.id}>
-                    {index > 0 && <span className="couple__and">&amp;</span>}
-                    <Person member={member} size={size} />
-                </Fragment>
-            ))}
-        </div>
-    );
-}
-
-function Household({ block }: { block: Extract<Block, { type: "household" }> }) {
-    return (
-        <div className="summary__group">
-            <h3 className="summary__subheading">
-                {block.title} <HelpBadge />
-            </h3>
-            <div className="household-card">
-                <Couple size={26} />
-                <div className="household-card__ranks">
-                    <NumberedList items={block.ranks} color="purple" />
-                </div>
-            </div>
-        </div>
-    );
-}
-
-function Thanks({ block }: { block: Extract<Block, { type: "thanks" }> }) {
-    return (
-        <div className="thanks">
-            <p className="thanks__line">Thank you,</p>
-            <Couple size={23} />
-            <p className="thanks__result">
-                <strong>{block.city}</strong> is your starting point!
-            </p>
-        </div>
-    );
-}
-
-function Medals({ block }: { block: Extract<Block, { type: "medals" }> }) {
+function Household({ scores, recommendation }: { scores: ScoresResponse; recommendation: boolean }) {
+    const { members, selectedCityIds } = useAnalysis();
+    const ranked = selectedHousehold(scores.household, selectedCityIds);
+    const winner = ranked[0];
+    if (!winner) {
+        return <p className="summary-insight">Choose at least one city to compare.</p>;
+    }
+    const leaders = ranked.filter((city) => city.score === winner.score);
     const medals = [ICONS.medalFirst, ICONS.medalSecond, ICONS.medalThird];
-
     return (
-        <ol className="household-card medals">
-            {block.ranks.map((rank, index) => (
-                <li className={`medals__item ${index === 0 ? "is-first" : ""}`} key={rank}>
-                    <img src={medals[index]} alt={`Rank ${index + 1}`} />
-                    {rank}
-                </li>
-            ))}
-        </ol>
+        <div className="live-summary">
+            <div className="live-summary__heading">
+                <h3>{recommendation ? "Your shortlist" : members.length === 1 ? "City fit" : "Shared city fit"}</h3>
+                <span>{selectedCityIds.length} selected {selectedCityIds.length === 1 ? "city" : "cities"}</span>
+            </div>
+            {recommendation && (
+                <div className="recommendation-lead">
+                    <span>{leaders.length > 1 ? "Joint leaders" : members.length > 1 ? "Best shared fit" : "Best fit"}</span>
+                    <strong><TruncatedText text={leaders.map((city) => cityName(city.cityId)).join(" · ")} /></strong>
+                    <p>{scoreLabel(winner.score)}<span> / 100</span></p>
+                </div>
+            )}
+            <ol className="live-medals" aria-label="Selected city ranking">
+                {ranked.slice(0, 3).map((city, index) => (
+                    <li key={city.cityId} className={index === 0 ? "is-first" : ""}>
+                        <img src={medals[index]} alt={"Position " + (index + 1)} />
+                        <TruncatedText className="live-medals__city" text={cityName(city.cityId)} />
+                        <strong>{scoreLabel(city.score)}</strong>
+                    </li>
+                ))}
+            </ol>
+            <p className="summary-insight">{householdInsight(ranked)}</p>
+            <div className="score-breakdown">
+                <h4><TruncatedText text={cityName(winner.cityId) + " · member scores"} /></h4>
+                {members.map((member, index) => {
+                    const city = scores.members[index]?.cities.find((item) => item.cityId === winner.cityId);
+                    return city ? (
+                        <div className="score-breakdown__row" style={{ "--member-color": memberColor(index) } as CSSProperties} key={member.id}>
+                            <span className="live-rankings__dot" /><span>{member.name}</span><strong>{scoreLabel(city.sustainabilityScore)}</strong>
+                        </div>
+                    ) : null;
+                })}
+                <p>{members.length === 1 ? "City fit uses your combined demand, growth and stability score." : "Shared fit uses the lower member score, so both careers count."}</p>
+            </div>
+        </div>
     );
 }
 
-export default function SummaryBlock({ block }: { block: Block }) {
-    const { members } = useAnalysis();
-    if (block.type === "bullets" && block.avatar && !members.some((member) => member.id === block.avatar)) {
-        return null;
+export default function SummaryBlock({ block, scores, error }: { block: Block; scores: ScoresResponse | null; error: string }) {
+    const { selectedCityIds } = useAnalysis();
+    if (block.type === "cityOverview") {
+        return <CityOverview />;
     }
-    switch (block.type) {
-        case "cityOverview":
-            return <CityOverview />;
-        case "rankings":
-            return <Rankings block={block} />;
-        case "trends":
-            return <Trends block={block} />;
-        case "household":
-            return <Household block={block} />;
-        case "thanks":
-            return <Thanks block={block} />;
-        case "medals":
-            return <Medals block={block} />;
-        default:
-            return <Bullets block={block} />;
+    if (error) {
+        return <p className="chart-panel__error" role="alert">Unable to load rankings: {error}</p>;
     }
+    if (!scores) {
+        return <p className="summary-insight" role="status">Loading rankings…</p>;
+    }
+    if (selectedCityIds.length === 0) {
+        return <p className="summary-insight">Choose at least one city to compare.</p>;
+    }
+    if (block.type === "rankings") {
+        return <Rankings block={block} scores={scores} />;
+    }
+    return <Household scores={scores} recommendation={block.type === "recommendation"} />;
 }

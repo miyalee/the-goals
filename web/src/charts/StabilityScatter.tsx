@@ -1,3 +1,4 @@
+import TruncatedText from "../components/TruncatedText.tsx";
 import * as d3 from "d3";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
@@ -147,7 +148,7 @@ export default function StabilityScatter({ members, selectedCities }: Props) {
                 {members.map((member, index) => (
                     <li className="scatter__legend-item" key={member.id}>
                         <span className="scatter__swatch" style={{ background: memberColor(index) }} />
-                        <span><strong>{member.name}</strong><span className="scatter__occupation">{member.occupation.title}</span></span>
+                        <span className="scatter__legend-text"><strong>{member.name}</strong><TruncatedText className="scatter__occupation" text={member.occupation.title} /></span>
                     </li>
                 ))}
             </ul>

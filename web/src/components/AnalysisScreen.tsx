@@ -4,7 +4,7 @@ import type { ScoresResponse } from "../../../api/src/types.ts";
 import { useAnalysis } from "../state/AnalysisContext.tsx";
 import { useScores } from "../hooks/useScores.ts";
 import StabilityScatter from "../charts/StabilityScatter.tsx";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { STEPS } from "../data.ts";
 import { CHARTS, ICONS } from "../assets.ts";
 import { Header, HelpBadge } from "./common.tsx";
@@ -104,7 +104,25 @@ function ChartPanel({ step, stepIndex, scores, error }: { step: Step; stepIndex:
     );
 }
 
-function SummaryPanel({ step }: { step: Step }) {
+function SummaryPanel({ step, scores, error }: { step: Step; scores: ScoresResponse | null; error: string }) {
+    const bodyRef = useRef<HTMLDivElement>(null);
+    const assistantRef = useRef<HTMLDivElement>(null);
+
+    useLayoutEffect(() => {
+        const body = bodyRef.current;
+        const assistant = assistantRef.current;
+        if (!body || !assistant) return;
+
+        // Match the scroll clearance to the floating controls, including wrapped chips.
+        const updateClearance = () => {
+            body.style.setProperty("--assistant-height", `${assistant.getBoundingClientRect().height}px`);
+        };
+        updateClearance();
+        const observer = new ResizeObserver(updateClearance);
+        observer.observe(assistant);
+        return () => observer.disconnect();
+    }, []);
+
     return (
         <div className="side-column">
             <aside className={`card summary ${step.highlight ? "summary--highlight" : ""}`} aria-label="Quick Summary">
@@ -112,35 +130,38 @@ function SummaryPanel({ step }: { step: Step }) {
                     <img src={ICONS.summaryBadge} alt="" />
                     Quick Summary
                 </h2>
-                {step.id !== "candidate-cities" && <p className="demo-notice">Example summary for Nursing and ICT; these rankings and notes do not update yet.</p>}
-                {step.summary.map((block, index) => (
-                    <SummaryBlock block={block} key={index} />
-                ))}
-            </aside>
+                <div className="summary__body" ref={bodyRef}>
+                    <div className="summary__content" role="region" aria-label="Summary details" tabIndex={0} key={step.id}>
+                        {step.summary.map((block, index) => (
+                            <SummaryBlock block={block} scores={scores} error={error} key={index} />
+                        ))}
+                    </div>
 
-            <div className="assistant">
-                <div className="assistant__chips">
-                    {step.chips.map((chip) => (
-                        <button className="prompt-chip" type="button" key={chip}>
-                            {chip}
-                        </button>
-                    ))}
+                    <div className="assistant" ref={assistantRef}>
+                        <div className="assistant__chips">
+                            {step.chips.map((chip) => (
+                                <button className="prompt-chip" type="button" key={chip}>
+                                    {chip}
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* The AI assistant is a visual demo, so the form does nothing yet */}
+                        <form className="assistant__form" onSubmit={(event) => event.preventDefault()}>
+                            <img className="assistant__sparkle" src={ICONS.sparkle} alt="" />
+                            <input
+                                className="assistant__input"
+                                type="text"
+                                placeholder="Ask Our AI Assistant"
+                                aria-label="Ask Our AI Assistant"
+                            />
+                            <button className="assistant__send" type="submit" aria-label="Send">
+                                <img src={ICONS.sendButton} alt="" />
+                            </button>
+                        </form>
+                    </div>
                 </div>
-
-                {/* The AI assistant is a visual demo, so the form does nothing yet */}
-                <form className="assistant__form" onSubmit={(event) => event.preventDefault()}>
-                    <img className="assistant__sparkle" src={ICONS.sparkle} alt="" />
-                    <input
-                        className="assistant__input"
-                        type="text"
-                        placeholder="Ask Our AI Assistant"
-                        aria-label="Ask Our AI Assistant"
-                    />
-                    <button className="assistant__send" type="submit" aria-label="Send">
-                        <img src={ICONS.sendButton} alt="" />
-                    </button>
-                </form>
-            </div>
+            </aside>
         </div>
     );
 }
@@ -156,12 +177,6 @@ function Footer({ stepIndex, onPrevious, onNext }: { stepIndex: number; onPrevio
             </button>
 
             <div className="app-footer__next">
-                {!isLast && (
-                    <p className="footer__up-next">
-                        <span>Up next</span>
-                        <strong>{STEPS[stepIndex + 1].label}</strong>
-                    </p>
-                )}
                 <button
                     className={`button button--primary ${isLast ? "" : "button--next"}`}
                     type="button"
@@ -194,7 +209,7 @@ export default function AnalysisScreen({ stepIndex, onHome, onStep }: { stepInde
                 <StepProgress stepIndex={stepIndex} onStep={onStep} />
                 <div className="analysis__layout">
                     <ChartPanel step={step} stepIndex={stepIndex} scores={scores} error={error} />
-                    <SummaryPanel step={step} />
+                    <SummaryPanel step={step} scores={scores} error={error} />
                 </div>
             </main>
             <Footer stepIndex={stepIndex} onPrevious={previous} onNext={() => onStep(stepIndex + 1)} />
