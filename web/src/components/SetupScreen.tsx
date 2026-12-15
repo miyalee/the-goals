@@ -1,9 +1,14 @@
-import { useState } from "react";
-import { CITIES, MEMBERS, MEMBER_TAGS, OCCUPATIONS } from "../data.js";
-import { ICONS } from "../assets.js";
-import { Avatar, Header } from "./common.jsx";
+import type { ReactNode } from "react";
+import type { Member } from "../data.ts";
+import type { Occupation } from "../../../api/src/types.ts";
+import { api } from "../api.ts";
+import { useAnalysis } from "../state/AnalysisContext.tsx";
+import { useEffect, useState } from "react";
+import { CITIES, MEMBER_TAGS } from "../data.ts";
+import { ICONS } from "../assets.ts";
+import { Avatar, Header } from "./common.tsx";
 
-function SectionTitle({ number, children }) {
+function SectionTitle({ number, children }: { number: number; children: ReactNode }) {
     return (
         <h2 className="setup-section__title">
             <span className="number-badge number-badge--grey">{number}</span>
@@ -12,7 +17,7 @@ function SectionTitle({ number, children }) {
     );
 }
 
-function MemberCard({ member, hasPartner, onOccupationChange, onRemove }) {
+function MemberCard({ member, hasPartner, occupations, loadingOccupations, onOccupationChange, onRemove }: { member: Member; hasPartner: boolean; occupations: Occupation[]; loadingOccupations: boolean; onOccupationChange: (code: string) => void; onRemove: () => void }) {
     const tagCount = member.isYou && !hasPartner ? 4 : 2;
     const tags = MEMBER_TAGS.slice(0, tagCount);
 
@@ -51,12 +56,16 @@ function MemberCard({ member, hasPartner, onOccupationChange, onRemove }) {
             <div className="select">
                 <select
                     id={`occupation-${member.id}`}
-                    value={member.occupation}
+                    value={member.occupation.code}
+                    disabled={loadingOccupations || occupations.length === 0}
                     onChange={(event) => onOccupationChange(event.target.value)}
                 >
-                    {OCCUPATIONS.map((occupation) => (
-                        <option value={occupation.id} key={occupation.id}>
-                            {occupation.label}
+                    {!occupations.some((item) => item.code === member.occupation.code) && (
+                        <option value={member.occupation.code}>{member.occupation.title}</option>
+                    )}
+                    {occupations.map((occupation) => (
+                        <option value={occupation.code} key={occupation.code}>
+                            {occupation.title}
                         </option>
                     ))}
                 </select>
@@ -66,7 +75,7 @@ function MemberCard({ member, hasPartner, onOccupationChange, onRemove }) {
     );
 }
 
-function AddMemberCard({ isFull, onAdd }) {
+function AddMemberCard({ isFull, onAdd }: { isFull: boolean; onAdd: () => void }) {
     return (
         <button
             className={`add-member-card ${isFull ? "is-full" : ""}`}
@@ -87,55 +96,67 @@ function AddMemberCard({ isFull, onAdd }) {
     );
 }
 
-function CityOption({ city, checked, onToggle }) {
+function CityOption({ city, checked, onToggle }: { city: (typeof CITIES)[number]; checked: boolean; onToggle: () => void }) {
     return (
         <label className="city-option">
             <input
                 className="city-option__input"
                 type="checkbox"
                 checked={checked}
-                onChange={(event) => onToggle(city, event.target.checked)}
+                onChange={onToggle}
             />
             <span className="city-option__box">
                 <img src={ICONS.checkboxCheck} alt="" />
             </span>
-            <span className="city-option__name">{city}</span>
+            <span className="city-option__name">{city.name}</span>
         </label>
     );
 }
 
-export default function SetupScreen({ members, setMembers, cities, setCities, onHome, onStart }) {
-    const [error, setError] = useState("");
-    const allSelected = cities.length === CITIES.length;
-    const isFull = members.length === Object.keys(MEMBERS).length;
+export default function SetupScreen({ onHome, onStart }: { onHome: () => void; onStart: () => void }) {
+    const { members, selectedCityIds, addMember, removeMember, setMemberOccupation, toggleCity, toggleAllCities } = useAnalysis();
+    const [occupations, setOccupations] = useState<Occupation[]>([]);
+    const [loadError, setLoadError] = useState("");
+    const [loadingOccupations, setLoadingOccupations] = useState(true);
+    const [error, setError] = useState(""); // City-selection validation stays local.
 
-    function addMember() {
-        if (!isFull) {
-            setMembers([...members, { ...MEMBERS.alex }]);
+    useEffect(() => {
+        const controller = new AbortController();
+        api.occupations(controller.signal)
+            .then((data) => {
+                if (!controller.signal.aborted) {
+                    setOccupations(data);
+                    setLoadError("");
+                }
+            })
+            .catch((error: unknown) => {
+                if (!controller.signal.aborted) {
+                    setLoadError(error instanceof Error ? error.message : "Unable to load occupations");
+                }
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) {
+                    setLoadingOccupations(false);
+                }
+            });
+        return () => controller.abort();
+    }, []);
+
+    function changeOccupation(memberId: Member["id"], code: string) {
+        const occupation = occupations.find((item) => item.code === code);
+        if (occupation) {
+            setMemberOccupation(memberId, occupation);
         }
     }
 
-    function changeOccupation(memberId, occupation) {
-        setMembers(members.map((member) => (member.id === memberId ? { ...member, occupation } : member)));
-    }
-
-    // Keep the original city order, whatever order they are ticked in
-    function toggleCity(city, checked) {
-        setCities(CITIES.filter((item) => (item === city ? checked : cities.includes(item))));
-        setError("");
-    }
-
-    function toggleAll() {
-        setCities(allSelected ? [] : CITIES);
-        setError("");
-    }
+    const allSelected = selectedCityIds.length === CITIES.length;
+    const isFull = members.length === 2;
 
     function start() {
-        if (cities.length === 0) {
+        if (selectedCityIds.length === 0) {
             setError("Choose at least one city to begin.");
             return;
         }
-
         onStart();
     }
 
@@ -157,8 +178,10 @@ export default function SetupScreen({ members, setMembers, cities, setCities, on
                                     key={member.id}
                                     member={member}
                                     hasPartner={members.length > 1}
+                                    occupations={occupations}
+                                    loadingOccupations={loadingOccupations}
                                     onOccupationChange={(occupation) => changeOccupation(member.id, occupation)}
-                                    onRemove={() => setMembers([members[0]])}
+                                    onRemove={() => removeMember(member.id)}
                                 />
                             ))}
                             <AddMemberCard isFull={isFull} onAdd={addMember} />
@@ -170,15 +193,15 @@ export default function SetupScreen({ members, setMembers, cities, setCities, on
                         <div className="card city-card">
                             <div className="city-card__header">
                                 <h3 className="city-card__title">Cities to explore</h3>
-                                <span className="city-card__count">{cities.length} selected</span>
+                                <span className="city-card__count">{selectedCityIds.length} selected</span>
                             </div>
                             <div className="city-grid">
                                 {CITIES.map((city) => (
                                     <CityOption
-                                        key={city}
+                                        key={city.id}
                                         city={city}
-                                        checked={cities.includes(city)}
-                                        onToggle={toggleCity}
+                                        checked={selectedCityIds.includes(city.id)}
+                                        onToggle={() => { toggleCity(city.id); setError(""); }}
                                     />
                                 ))}
                             </div>
@@ -186,11 +209,13 @@ export default function SetupScreen({ members, setMembers, cities, setCities, on
                     </section>
                 </div>
 
+                {loadingOccupations && <p role="status">Loading occupations…</p>}
+                {loadError && <p className="setup__error" role="alert">Unable to load occupations: {loadError}</p>}
                 <div className="setup__actions">
                     <p className="setup__error" role="alert">
                         {error}
                     </p>
-                    <button className="button button--grey" type="button" onClick={toggleAll}>
+                    <button className="button button--grey" type="button" onClick={() => { toggleAllCities(); setError(""); }}>
                         {allSelected ? "Clear all" : "Select all"}
                     </button>
                     <button className="button button--primary" type="button" onClick={start}>

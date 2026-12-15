@@ -1,11 +1,11 @@
-import { MEMBERS, OCCUPATIONS } from "../data.js";
-import { AVATARS, ICONS } from "../assets.js";
+import type { Member } from "../data.ts";
+import { AVATARS, ICONS } from "../assets.ts";
 
-export function Avatar({ memberId, size }) {
+export function Avatar({ memberId, size }: { memberId: Member["id"]; size: number }) {
     return <img className={`avatar avatar--${size}`} src={AVATARS[memberId]} alt="" />;
 }
 
-export function Header({ onHome }) {
+export function Header({ onHome }: { onHome: () => void }) {
     return (
         <header className="app-header">
             <div className="app-header__inner">
@@ -25,15 +25,12 @@ export function Header({ onHome }) {
     );
 }
 
-export function Person({ memberId, size }) {
-    const member = MEMBERS[memberId];
-    const occupation = OCCUPATIONS.find((item) => item.id === member.occupation);
-
+export function Person({ member, size }: { member: Member; size: number }) {
     return (
-        <span className={`person person--${memberId}`}>
-            <Avatar memberId={memberId} size={size} />
+        <span className={`person person--${member.id}`}>
+            <Avatar memberId={member.id} size={size} />
             <strong className="person__name">{member.name}</strong>
-            <span className="person__occupation">{occupation.label}</span>
+            <span className="person__occupation">{member.occupation.title}</span>
         </span>
     );
 }

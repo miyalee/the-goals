@@ -1410,3 +1410,172 @@ p {
         display: none;
     }
 }
+
+
+.chart-panel__error { color: #b42318; }
+.demo-notice { color: #6b7280; font-size: 12px; line-height: 1.5; margin: 8px 0; }
+.person__occupation { overflow-wrap: anywhere; }
+
+/* Full occupation names can wrap inside narrow summary cards. */
+.person { flex-wrap: wrap; white-space: normal; min-width: 0; }
+.person__occupation { flex-basis: 100%; }
+.person-card { min-width: 0; flex: 1 1 0; }
+.couple { flex-wrap: wrap; }
+.couple > .person { flex: 1 1 110px; }
+
+/* One responsive plot shares scales and member colors. */
+.scatter {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    min-width: 0;
+}
+
+.scatter__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 28px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.scatter__legend-item {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    max-width: 290px;
+    font-size: 13px;
+}
+
+.scatter__swatch {
+    display: inline-block;
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 5%, transparent);
+}
+
+.scatter__occupation {
+    display: block;
+    margin-top: 3px;
+    color: #7c8290;
+    font-size: 11px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.scatter__plot {
+    position: relative;
+    flex: 1;
+    min-height: 200px;
+    min-width: 0;
+}
+
+.scatter__svg {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.scatter__background { fill: #fff; }
+.scatter__tick { pointer-events: none; }
+.scatter__tick line { stroke: #edf0f4; }
+.scatter__tick text { fill: #9399a6; font-size: 10px; }
+.scatter__axis-label { fill: #747d8e; font-size: 11px; pointer-events: none; }
+.scatter__zero { stroke: #c8cfda; stroke-dasharray: 4 5; pointer-events: none; }
+.scatter__point { cursor: pointer; outline: none; }
+.scatter__hit { fill: transparent; }
+.scatter__bubble {
+    fill: var(--point-color);
+    fill-opacity: 0.72;
+    stroke: white;
+    stroke-width: 1.8;
+    transform: scale(1);
+    transition: transform 180ms cubic-bezier(0.2, 0.7, 0.3, 1.3), fill-opacity 160ms, filter 160ms;
+}
+.scatter__halo {
+    fill: var(--point-color);
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity 180ms, transform 180ms;
+    pointer-events: none;
+}
+.scatter__label {
+    font-size: 10px;
+    font-weight: 500;
+    fill: #697385;
+    stroke: white;
+    stroke-width: 3px;
+    paint-order: stroke;
+    stroke-linejoin: round;
+    transition: font-size 180ms, fill 180ms;
+    pointer-events: none;
+}
+.scatter__point.is-active .scatter__bubble {
+    transform: scale(1.25);
+    fill-opacity: 1;
+    filter: drop-shadow(0 3px 5px color-mix(in srgb, var(--point-color) 32%, transparent));
+}
+.scatter__point.is-active .scatter__halo { opacity: 0.14; transform: scale(1.15); }
+.scatter__point.is-active .scatter__label { font-size: 13px; font-weight: 700; fill: #252b3c; }
+.scatter__point:focus-visible .scatter__bubble { stroke: #393147; stroke-width: 2; }
+
+.scatter__tooltip {
+    position: absolute;
+    z-index: 5;
+    padding: 14px 16px;
+    border: 1px solid #e9eaf0;
+    border-top: 3px solid var(--point-color);
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 8px 30px rgba(35, 30, 62, 0.13), 0 2px 5px rgba(35, 30, 62, 0.04);
+    backdrop-filter: blur(8px);
+    pointer-events: none;
+    animation: scatter-tooltip-in 150ms ease-out;
+}
+.scatter__tooltip-person { display: flex; align-items: center; gap: 7px; color: #777e8b; font-size: 11px; font-weight: 600; }
+.scatter__tooltip-city { display: block; margin-top: 7px; font-size: 17px; letter-spacing: -0.3px; }
+.scatter__tooltip-occupation { margin-top: 4px; color: #818797; font-size: 11px; line-height: 1.4; }
+.scatter__tooltip dl { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid #edf0f4; }
+.scatter__tooltip dl div { display: flex; justify-content: space-between; gap: 12px; margin-top: 7px; }
+.scatter__tooltip dt { color: #7a8290; font-size: 11px; }
+.scatter__tooltip dd { margin: 0; color: #252b3c; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.scatter__tooltip dd span { color: #949bab; font-size: 10px; font-weight: 400; }
+.scatter__guide { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: #9198a5; font-size: 10px; line-height: 1.5; }
+.scatter__size-key { display: inline-flex; align-items: center; gap: 3px; }
+.scatter__size-key i { width: 5px; height: 5px; border: 1px solid #adb4c0; border-radius: 50%; }
+.scatter__size-key i:nth-child(2) { width: 8px; height: 8px; }
+.scatter__size-key i:nth-child(3) { width: 12px; height: 12px; }
+@keyframes scatter-tooltip-in { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
+@media (max-width: 900px) {
+    .scatter__plot { flex: none; height: clamp(340px, 52vh, 500px); }
+}
+@media (max-width: 500px) {
+    .scatter__legend { gap: 10px 16px; }
+    .scatter__legend-item { max-width: calc(50% - 8px); }
+    .scatter__tooltip { padding: 11px 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .scatter__bubble, .scatter__halo, .scatter__label { transition: none; }
+    .scatter__tooltip { animation: none; }
+}
+
+.scatter__active-overlay { pointer-events: none; }
+.scatter__point.is-active:not(.scatter__active-overlay) .scatter__label { opacity: 0; }
+
+.scatter__connector { stroke: var(--point-color); stroke-width: 1; stroke-dasharray: 2 2; opacity: 0.5; pointer-events: none; }
+.scatter__active-overlay .scatter__bubble { animation: scatter-bubble-in 180ms cubic-bezier(0.2, 0.7, 0.3, 1.3); }
+.scatter__active-overlay .scatter__label { animation: scatter-label-in 180ms ease-out; }
+@keyframes scatter-bubble-in { from { transform: scale(1); } to { transform: scale(1.25); } }
+@keyframes scatter-label-in { from { font-size: 10px; } to { font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) {
+    .scatter__active-overlay .scatter__bubble, .scatter__active-overlay .scatter__label { animation: none; }
+}

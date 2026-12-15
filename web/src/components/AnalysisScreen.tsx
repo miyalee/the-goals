@@ -1,16 +1,22 @@
+import type { CSSProperties, ReactNode } from "react";
+import type { Step } from "../data.ts";
+import type { ScoresResponse } from "../../../api/src/types.ts";
+import { useAnalysis } from "../state/AnalysisContext.tsx";
+import { useScores } from "../hooks/useScores.ts";
+import StabilityScatter from "../charts/StabilityScatter.tsx";
 import { useEffect, useRef } from "react";
-import { STEPS } from "../data.js";
-import { CHARTS, ICONS } from "../assets.js";
-import { Header, HelpBadge } from "./common.jsx";
-import SummaryBlock from "./SummaryBlock.jsx";
+import { STEPS } from "../data.ts";
+import { CHARTS, ICONS } from "../assets.ts";
+import { Header, HelpBadge } from "./common.tsx";
+import SummaryBlock from "./SummaryBlock.tsx";
 
-function StepProgress({ stepIndex, onStep }) {
+function StepProgress({ stepIndex, onStep }: { stepIndex: number; onStep: (index: number) => void }) {
     const progress = stepIndex / (STEPS.length - 1);
-    const currentRef = useRef(null);
+    const currentRef = useRef<HTMLLIElement>(null);
 
     // On narrow screens the step bar scrolls sideways, keep the current step visible
     useEffect(() => {
-        currentRef.current.scrollIntoView({ block: "nearest", inline: "center" });
+        currentRef.current?.scrollIntoView({ block: "nearest", inline: "center" });
     }, [stepIndex]);
 
     return (
@@ -22,10 +28,10 @@ function StepProgress({ stepIndex, onStep }) {
                 </span>
             </div>
             <div className="step-progress__viewport">
-                <ol className="step-progress__list" style={{ "--progress": progress }}>
+                <ol className="step-progress__list" style={{ "--progress": progress } as CSSProperties}>
                     {STEPS.map((step, index) => {
                         let status = "upcoming";
-                        let marker = index + 1;
+                        let marker: ReactNode = index + 1;
 
                         if (index < stepIndex) {
                             status = "done";
@@ -58,21 +64,31 @@ function StepProgress({ stepIndex, onStep }) {
     );
 }
 
-function ChartPanel({ step, stepIndex }) {
-    const titleRef = useRef(null);
+function ChartPanel({ step, stepIndex, scores, error }: { step: Step; stepIndex: number; scores: ScoresResponse | null; error: string }) {
+    const { members, selectedCityIds } = useAnalysis();
+    const titleRef = useRef<HTMLHeadingElement>(null);
 
     // Move focus to the new title, so screen readers announce the step
     useEffect(() => {
-        titleRef.current.focus({ preventScroll: true });
+        titleRef.current?.focus({ preventScroll: true });
     }, [stepIndex]);
 
     return (
         <section className="card chart-panel" aria-labelledby="step-title">
             <h1 className="chart-panel__title" id="step-title" tabIndex={-1} ref={titleRef}>
                 <span className="number-badge">{stepIndex + 1}</span>
-                {step.title}
+                {step.id === "job-stability" ? "Job stability" : step.title}
                 {step.titleHelp && <HelpBadge />}
             </h1>
+            {step.id === "job-stability" ? (
+                error ? <p className="chart-panel__error" role="alert">Unable to load scores: {error}</p>
+                    : !scores ? <p role="status">Loading scores…</p>
+                    : <StabilityScatter
+                        members={scores.members.map((member, index) => ({ ...member, id: members[index].id, name: members[index].name }))}
+                        selectedCities={selectedCityIds}
+                    />
+            ) : <>
+                {step.id !== "candidate-cities" && <p className="demo-notice">Example chart for Nursing and ICT. Your selections update the Job stability chart.</p>}
             <a
                 className="chart-panel__zoom"
                 href={CHARTS[step.chart]}
@@ -83,11 +99,12 @@ function ChartPanel({ step, stepIndex }) {
                 <img className="chart-panel__image" src={CHARTS[step.chart]} alt={step.chartAlt} />
             </a>
             <p className="chart-panel__hint">Tap the chart to open it full size</p>
+            </>}
         </section>
     );
 }
 
-function SummaryPanel({ step, cities }) {
+function SummaryPanel({ step }: { step: Step }) {
     return (
         <div className="side-column">
             <aside className={`card summary ${step.highlight ? "summary--highlight" : ""}`} aria-label="Quick Summary">
@@ -95,8 +112,9 @@ function SummaryPanel({ step, cities }) {
                     <img src={ICONS.summaryBadge} alt="" />
                     Quick Summary
                 </h2>
+                {step.id !== "candidate-cities" && <p className="demo-notice">Example summary for Nursing and ICT; these rankings and notes do not update yet.</p>}
                 {step.summary.map((block, index) => (
-                    <SummaryBlock block={block} cities={cities} key={index} />
+                    <SummaryBlock block={block} key={index} />
                 ))}
             </aside>
 
@@ -127,7 +145,7 @@ function SummaryPanel({ step, cities }) {
     );
 }
 
-function Footer({ stepIndex, onPrevious, onNext }) {
+function Footer({ stepIndex, onPrevious, onNext }: { stepIndex: number; onPrevious: () => void; onNext: () => void }) {
     const isLast = stepIndex === STEPS.length - 1;
 
     return (
@@ -157,7 +175,8 @@ function Footer({ stepIndex, onPrevious, onNext }) {
     );
 }
 
-export default function AnalysisScreen({ stepIndex, cities, onHome, onStep }) {
+export default function AnalysisScreen({ stepIndex, onHome, onStep }: { stepIndex: number; onHome: () => void; onStep: (index: number) => void }) {
+    const { scores, error } = useScores();
     const step = STEPS[stepIndex];
 
     function previous() {
@@ -174,8 +193,8 @@ export default function AnalysisScreen({ stepIndex, cities, onHome, onStep }) {
             <main className="analysis">
                 <StepProgress stepIndex={stepIndex} onStep={onStep} />
                 <div className="analysis__layout">
-                    <ChartPanel step={step} stepIndex={stepIndex} />
-                    <SummaryPanel step={step} cities={cities} />
+                    <ChartPanel step={step} stepIndex={stepIndex} scores={scores} error={error} />
+                    <SummaryPanel step={step} />
                 </div>
             </main>
             <Footer stepIndex={stepIndex} onPrevious={previous} onNext={() => onStep(stepIndex + 1)} />

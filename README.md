@@ -2,7 +2,7 @@
 
 Live demo: https://miyalee.github.io/the-goals/
 
-A frontend demo that walks Maya (Nursing) and Alex (ICT) from setup to a shared city recommendation. React 19, CSS and Vite, built from the Figma file `DDSS`, Page 2.
+A React + TypeScript frontend for exploring Australian job markets by occupation. Context shares member and city selections, and the Job stability screen uses live API data with interactive D3 charts. The other charts and recommendation summaries remain labelled static examples while the backend integration is being completed. The existing GitHub Pages release remains the earlier standalone demo until the business API is deployed.
 
 ## Run locally
 
@@ -13,6 +13,8 @@ cd web
 npm install
 npm run dev
 ```
+
+Open `http://localhost:5173`. For the interactive chart, also start the local API on port 8080 (see below). The dev server uses a fixed port to match the API CORS origin.
 
 ## Build
 
@@ -47,10 +49,13 @@ the-goals/
 ├── web/                    # React frontend
 │   ├── index.html
 │   ├── src/
-│   │   ├── App.jsx          # State and hash routes
-│   │   ├── components/      # Setup, analysis, summaries and shared UI
-│   │   ├── data.js          # Cities, members and 9 analysis steps
-│   │   ├── assets.js        # Image URLs for Vite
+│   │   ├── App.tsx          # State and hash routes
+│   │   ├── components/      # Typed setup, analysis, summaries and shared UI
+│   │   ├── data.ts          # Cities, member defaults and 7 analysis steps
+│   │   ├── assets.ts        # Image URLs for Vite
+│   │   ├── state/          # AnalysisProvider and useAnalysis
+│   │   ├── hooks/          # Cancellable score requests
+│   │   ├── charts/         # D3/SVG job stability scatter plot
 │   │   └── styles.css
 │   └── assets/             # Static chart images, icons and avatars
 ├── api/                    # Node.js + TypeScript backend in progress
@@ -65,9 +70,9 @@ the-goals/
 ## Screens
 
 - `#/setup`: Setup 1 (Maya only). "Add Another Member" adds Alex (Setup 2); the × removes Alex.
-- `#/analysis/<step-id>`: the 9 analysis screens. Step ids are in `web/src/data.js`.
+- `#/analysis/<step-id>`: the 7 analysis screens. Step ids are in `web/src/data.ts`.
 
-Charts are static images. The prompt chips, AI assistant input and "Export Final Report" are visual only.
+The Job stability chart is interactive and reads the scoring API. Other chart images and summary rankings are marked as examples and do not update yet. The prompt chips, AI assistant input and "Export Final Report" are visual only. Selection persists while navigating, but resets on a browser refresh.
 
 ## Backend development (in progress)
 
@@ -92,4 +97,4 @@ The local API exposes these GET endpoints on `http://localhost:8080`:
 
 Initialize an empty database from the repository root using `docker compose exec db psql -U goals -d goals -f /db/schema.sql`, then `docker compose exec db psql -U goals -d goals -f /db/import.sql`. These scripts import the included 74,496-row dataset; reruns skip existing primary keys rather than updating values.
 
-Run `npm test` in `api/` for scoring tests. Scores are normalized across all eight cities, and household rankings use the weaker member score. The frontend still runs independently with static demo data; frontend integration and deployment of the business API are pending.
+Run `npm test` in `api/` for scoring tests. Scores are normalized across all eight cities, and household rankings use the weaker member score. The frontend now loads occupations and scores from this local API. Production API deployment, live recommendation rankings and the remaining charts are pending.

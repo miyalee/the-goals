@@ -1,8 +1,12 @@
-import { CITIES } from "../data.js";
-import { ICONS } from "../assets.js";
-import { Avatar, HelpBadge, Person } from "./common.jsx";
+import { Fragment } from "react";
+import type { ReactNode } from "react";
+import type { SummaryBlock as Block } from "../data.ts";
+import { useAnalysis } from "../state/AnalysisContext.tsx";
+import { CITIES, cityName } from "../data.ts";
+import { ICONS } from "../assets.ts";
+import { Avatar, HelpBadge, Person } from "./common.tsx";
 
-function NumberedList({ items, color }) {
+function NumberedList({ items, color }: { items: string[]; color: string }) {
     return (
         <ol className="numbered-list">
             {items.map((item, index) => (
@@ -15,7 +19,7 @@ function NumberedList({ items, color }) {
     );
 }
 
-function Subheading({ block }) {
+function Subheading({ block }: { block: { title: string; titleSmall?: string } }) {
     return (
         <h3 className="summary__subheading">
             {block.title}
@@ -24,7 +28,7 @@ function Subheading({ block }) {
     );
 }
 
-function Bullet({ dot = "grey", children }) {
+function Bullet({ dot = "grey", children }: { dot?: string; children: ReactNode }) {
     return (
         <li className="bullets__item">
             <span className={`bullets__dot bullets__dot--${dot}`}></span>
@@ -34,7 +38,7 @@ function Bullet({ dot = "grey", children }) {
 }
 
 // "\n" in a heading becomes a line break
-function Lines({ text }) {
+function Lines({ text }: { text: string }) {
     return text.split("\n").map((line, index) => (
         <span key={index}>
             {index > 0 && <br />}
@@ -43,7 +47,7 @@ function Lines({ text }) {
     ));
 }
 
-function Bullets({ block }) {
+function Bullets({ block }: { block: Extract<Block, { type: "bullets" }> }) {
     let heading = null;
     if (block.avatar) {
         heading = (
@@ -74,7 +78,9 @@ function Bullets({ block }) {
     );
 }
 
-function CityOverview({ cities }) {
+function CityOverview() {
+    const { selectedCityIds } = useAnalysis();
+    const cities = selectedCityIds.map(cityName);
     const count = cities.length;
     const all = count === CITIES.length ? "all " : "";
     const noun = count === 1 ? "candidate city" : "candidate cities";
@@ -102,59 +108,58 @@ function CityOverview({ cities }) {
     );
 }
 
-function Rankings({ block }) {
+function Rankings({ block }: { block: Extract<Block, { type: "rankings" }> }) {
+    const { members } = useAnalysis();
     return (
         <div className="summary__group">
             <Subheading block={block} />
             <div className="person-cards">
-                <div className="person-card person-card--maya">
-                    <Person memberId="maya" size={26} />
-                    <NumberedList items={block.maya} color="orange" />
-                </div>
-                <div className="person-card person-card--alex">
-                    <Person memberId="alex" size={26} />
-                    <NumberedList items={block.alex} color="blue" />
-                </div>
+                {members.map((member) => (
+                    <div className={`person-card person-card--${member.id}`} key={member.id}>
+                        <Person member={member} size={26} />
+                        <NumberedList items={block[member.id]} color={member.id === "maya" ? "orange" : "blue"} />
+                    </div>
+                ))}
             </div>
         </div>
     );
 }
 
-function Trends({ block }) {
+function Trends({ block }: { block: Extract<Block, { type: "trends" }> }) {
+    const { members } = useAnalysis();
     return (
         <div className="summary__group">
             <Subheading block={block} />
             <div className="person-cards">
-                <div className="person-card person-card--maya person-card--trend">
-                    <Person memberId="maya" size={26} />
-                    <div className="trend trend--up">
-                        <img src={ICONS.trendUp} alt="Rising" />
-                        <span>Job Demand</span>
+                {members.map((member) => (
+                    <div className={`person-card person-card--${member.id} person-card--trend`} key={member.id}>
+                        <Person member={member} size={26} />
+                        <div className={member.id === "maya" ? "trend trend--up" : "trend trend--down"}>
+                            <img src={member.id === "maya" ? ICONS.trendUp : ICONS.trendDown} alt={member.id === "maya" ? "Rising" : "Falling"} />
+                            <span>Job Demand</span>
+                        </div>
                     </div>
-                </div>
-                <div className="person-card person-card--alex person-card--trend">
-                    <Person memberId="alex" size={26} />
-                    <div className="trend trend--down">
-                        <img src={ICONS.trendDown} alt="Falling" />
-                        <span>Job Demand</span>
-                    </div>
-                </div>
+                ))}
             </div>
         </div>
     );
 }
 
-function Couple({ size }) {
+function Couple({ size }: { size: number }) {
+    const { members } = useAnalysis();
     return (
         <div className="couple">
-            <Person memberId="maya" size={size} />
-            <span className="couple__and">&amp;</span>
-            <Person memberId="alex" size={size} />
+            {members.map((member, index) => (
+                <Fragment key={member.id}>
+                    {index > 0 && <span className="couple__and">&amp;</span>}
+                    <Person member={member} size={size} />
+                </Fragment>
+            ))}
         </div>
     );
 }
 
-function Household({ block }) {
+function Household({ block }: { block: Extract<Block, { type: "household" }> }) {
     return (
         <div className="summary__group">
             <h3 className="summary__subheading">
@@ -170,43 +175,11 @@ function Household({ block }) {
     );
 }
 
-function Finalists({ block }) {
-    return (
-        <div className="summary__group">
-            <h3 className="summary__subheading">
-                {block.title} <HelpBadge />
-            </h3>
-            <div className="household-card household-card--centered">
-                <Couple size={26} />
-                <div className="finalists">
-                    <img
-                        className="finalists__pie"
-                        src={ICONS.finalistsPie}
-                        alt="Brisbane led seven of ten scenarios, Sydney three."
-                    />
-                    <ol className="numbered-list">
-                        <li className="numbered-list__item">
-                            <span className="numbered-list__number numbered-list__number--purple">1</span>Brisbane
-                        </li>
-                        <li className="numbered-list__item">
-                            <span className="numbered-list__number numbered-list__number--lilac">2</span>Sydney
-                        </li>
-                    </ol>
-                </div>
-            </div>
-        </div>
-    );
-}
-
-function Thanks({ block }) {
+function Thanks({ block }: { block: Extract<Block, { type: "thanks" }> }) {
     return (
         <div className="thanks">
             <p className="thanks__line">Thank you,</p>
-            <p className="thanks__members">
-                <Person memberId="maya" size={23} />
-                <span>and</span>
-                <Person memberId="alex" size={23} />
-            </p>
+            <Couple size={23} />
             <p className="thanks__result">
                 <strong>{block.city}</strong> is your starting point!
             </p>
@@ -214,7 +187,7 @@ function Thanks({ block }) {
     );
 }
 
-function Medals({ block }) {
+function Medals({ block }: { block: Extract<Block, { type: "medals" }> }) {
     const medals = [ICONS.medalFirst, ICONS.medalSecond, ICONS.medalThird];
 
     return (
@@ -229,18 +202,20 @@ function Medals({ block }) {
     );
 }
 
-export default function SummaryBlock({ block, cities }) {
+export default function SummaryBlock({ block }: { block: Block }) {
+    const { members } = useAnalysis();
+    if (block.type === "bullets" && block.avatar && !members.some((member) => member.id === block.avatar)) {
+        return null;
+    }
     switch (block.type) {
         case "cityOverview":
-            return <CityOverview cities={cities} />;
+            return <CityOverview />;
         case "rankings":
             return <Rankings block={block} />;
         case "trends":
             return <Trends block={block} />;
         case "household":
             return <Household block={block} />;
-        case "finalists":
-            return <Finalists block={block} />;
         case "thanks":
             return <Thanks block={block} />;
         case "medals":

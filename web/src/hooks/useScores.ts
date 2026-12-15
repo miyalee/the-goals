@@ -1,0 +1,37 @@
+import { useEffect, useState } from "react";
+import type { ScoresResponse } from "../../../api/src/types.ts";
+import { api } from "../api.ts";
+import { useAnalysis } from "../state/AnalysisContext.tsx";
+
+type ScoreRequest = {
+    codes: string;
+    scores: ScoresResponse | null;
+    error: string;
+};
+
+export function useScores() {
+    const { members } = useAnalysis();
+    const codes = members.map((member) => member.occupation.code).join(",");
+    const [result, setResult] = useState<ScoreRequest>({ codes: "", scores: null, error: "" });
+
+    useEffect(() => {
+        const controller = new AbortController();
+        setResult({ codes, scores: null, error: "" });
+        api.scores(codes.split(","), controller.signal)
+            .then((scores) => {
+                if (!controller.signal.aborted) {
+                    setResult({ codes, scores, error: "" });
+                }
+            })
+            .catch((error: unknown) => {
+                if (!controller.signal.aborted) {
+                    setResult({ codes, scores: null, error: error instanceof Error ? error.message : "Unable to load scores" });
+                }
+            });
+        return () => controller.abort();
+    }, [codes]);
+
+    // Hide previous results immediately when the requested occupations change.
+    const current = result.codes === codes ? result : { codes, scores: null, error: "" };
+    return { scores: current.scores, error: current.error, loading: !current.scores && !current.error };
+}

@@ -14,3 +14,7 @@ Thumbs.db
 !.env.example
 .vite/
 docs/
+
+# Public frontend API addresses
+!web/.env.development
+!web/.env.production

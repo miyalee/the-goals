@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { CITIES, MEMBERS, STEPS } from "./data.js";
-import SetupScreen from "./components/SetupScreen.jsx";
-import AnalysisScreen from "./components/AnalysisScreen.jsx";
+import { STEPS } from "./data.ts";
+import SetupScreen from "./components/SetupScreen.tsx";
+import AnalysisScreen from "./components/AnalysisScreen.tsx";
 
-// A route is { screen: "setup" } or { screen: "analysis", stepIndex }
-function routeFromUrl() {
+type Route = { screen: "setup" | "analysis"; stepIndex: number };
+function routeFromUrl(): Route {
     const stepId = window.location.hash.replace("#/analysis/", "");
     const index = STEPS.findIndex((step) => step.id === stepId);
 
@@ -15,7 +15,7 @@ function routeFromUrl() {
     return { screen: "setup", stepIndex: 0 };
 }
 
-function routeToHash(route) {
+function routeToHash(route: Route) {
     if (route.screen === "setup") {
         return "#/setup";
     }
@@ -23,19 +23,8 @@ function routeToHash(route) {
     return `#/analysis/${STEPS[route.stepIndex].id}`;
 }
 
-function initialMembers() {
-    // A direct link to an analysis page starts with both members, like the design
-    if (window.location.hash.startsWith("#/analysis/")) {
-        return [{ ...MEMBERS.maya }, { ...MEMBERS.alex }];
-    }
-
-    return [{ ...MEMBERS.maya }];
-}
-
 export default function App() {
     const [route, setRoute] = useState(routeFromUrl);
-    const [members, setMembers] = useState(initialMembers);
-    const [cities, setCities] = useState(CITIES);
 
     // The browser back button restores the screen from the URL
     useEffect(() => {
@@ -58,7 +47,7 @@ export default function App() {
     }, [route]);
 
     // Each screen gets its own history entry
-    function goTo(nextRoute) {
+    function goTo(nextRoute: Route) {
         const hash = routeToHash(nextRoute);
 
         if (hash !== window.location.hash) {
@@ -73,7 +62,7 @@ export default function App() {
         goTo({ screen: "setup", stepIndex: 0 });
     }
 
-    function showStep(index) {
+    function showStep(index: number) {
         const stepIndex = Math.max(0, Math.min(STEPS.length - 1, index));
 
         goTo({ screen: "analysis", stepIndex });
@@ -82,15 +71,11 @@ export default function App() {
     if (route.screen === "setup") {
         return (
             <SetupScreen
-                members={members}
-                setMembers={setMembers}
-                cities={cities}
-                setCities={setCities}
                 onHome={showSetup}
                 onStart={() => showStep(0)}
             />
         );
     }
 
-    return <AnalysisScreen stepIndex={route.stepIndex} cities={cities} onHome={showSetup} onStep={showStep} />;
+    return <AnalysisScreen stepIndex={route.stepIndex} onHome={showSetup} onStep={showStep} />;
 }
