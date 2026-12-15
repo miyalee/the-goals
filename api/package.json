@@ -1,0 +1,28 @@
+{
+    "name": "the-goals-api",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "engines": {
+        "node": ">=24"
+    },
+    "scripts": {
+        "dev": "node --env-file=../.env --watch src/server.ts",
+        "start": "node src/server.ts",
+        "typecheck": "tsc --noEmit",
+        "test": "node --test \"src/**/*.test.ts\""
+    },
+    "dependencies": {
+        "cors": "^2.8.6",
+        "express": "^5.3.0",
+        "pg": "^8.23.1",
+        "zod": "^4.6.7"
+    },
+    "devDependencies": {
+        "@types/cors": "^2.8.19",
+        "@types/express": "^5.0.6",
+        "@types/node": "^26.6.12",
+        "@types/pg": "^8.23.1",
+        "typescript": "^7.0.2"
+    }
+}

@@ -9,6 +9,7 @@ A frontend demo that walks Maya (Nursing) and Alex (ICT) from setup to a shared 
 Requires Node.js 20.19+ or 22.12+.
 
 ```sh
+cd web
 npm install
 npm run dev
 ```
@@ -16,17 +17,19 @@ npm run dev
 ## Build
 
 ```sh
+cd web
 npm run build
 npm run preview
 ```
 
-Deploy the contents of `dist/` to any static host. Asset paths are relative.
+Deploy the contents of `web/dist/` to any static host. Asset paths are relative.
 
 ## Deploy to GitHub Pages
 
 GitHub Pages serves the `gh-pages` branch, which holds only the built files. After committing to `main`:
 
 ```sh
+cd web
 npm run build
 touch dist/.nojekyll
 cd dist
@@ -41,28 +44,41 @@ cd .. && rm -rf dist
 
 ```text
 the-goals/
-├── index.html
-├── src/
-│   ├── main.jsx        # Mounts <App /> into #app-root
-│   ├── App.jsx         # State and hash routes (with browser back support)
-│   ├── components/
-│   │   ├── SetupScreen.jsx     # Members and cities
-│   │   ├── AnalysisScreen.jsx  # Step bar, chart, summary and footer
-│   │   ├── SummaryBlock.jsx    # One component per summary block type
-│   │   └── common.jsx          # Header, Avatar, Person, HelpBadge
-│   ├── data.js         # Cities, members and the 9 analysis steps (titles, summary copy)
-│   ├── assets.js       # Image URLs for Vite
-│   └── styles.css
-├── assets/
-│   ├── charts/         # 9 chart images, exported from Figma at 2x
-│   ├── icons/          # SVG icons exported from Figma
-│   └── avatars/        # Maya and Alex
-└── docs/design-reference/  # Figma screenshots of the 11 screens (local only, ignored by Git)
+├── web/                    # React frontend
+│   ├── index.html
+│   ├── src/
+│   │   ├── App.jsx          # State and hash routes
+│   │   ├── components/      # Setup, analysis, summaries and shared UI
+│   │   ├── data.js          # Cities, members and 9 analysis steps
+│   │   ├── assets.js        # Image URLs for Vite
+│   │   └── styles.css
+│   └── assets/             # Static chart images, icons and avatars
+├── api/                    # Node.js + TypeScript backend in progress
+│   ├── src/                # Health endpoint, database pool and shared types
+│   ├── db/                 # PostgreSQL schema and CSV import scripts
+│   └── data/               # Job demand dataset
+├── compose.yml             # Local PostgreSQL 16 service
+├── .env.example            # Configuration template; .env stays local
+└── docs/                   # Local learning notes and design references (ignored)
 ```
 
 ## Screens
 
 - `#/setup`: Setup 1 (Maya only). "Add Another Member" adds Alex (Setup 2); the × removes Alex.
-- `#/analysis/<step-id>`: the 9 analysis screens. Step ids are in `src/data.js`.
+- `#/analysis/<step-id>`: the 9 analysis screens. Step ids are in `web/src/data.js`.
 
 Charts are static images. The prompt chips, AI assistant input and "Export Final Report" are visual only.
+
+## Backend development (in progress)
+
+Requires Node.js 24+ and a running Docker engine. From the repository root, copy `.env.example` to `.env` and set a local `DB_PASSWORD` if `.env` does not already exist. Then run:
+
+```sh
+docker compose up -d db
+cd api
+npm ci
+npm run typecheck
+npm run dev
+```
+
+The current API exposes `GET http://localhost:8080/api/health`. Database schema and CSV import scripts are in `api/db/`; scoring endpoints and frontend API integration are still being implemented. The frontend currently runs independently with static demo data.
