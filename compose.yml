@@ -1,3 +1,10 @@
+# Keep at most three 10 MB JSON log files per container (including the active file).
+x-logging: &default-logging
+    driver: json-file
+    options:
+        max-size: "10m"
+        max-file: "3"
+
 services:
     db:
         image: postgres:16
@@ -16,6 +23,7 @@ services:
             interval: 5s
             timeout: 3s
             retries: 10
+        logging: *default-logging
         restart: unless-stopped
 
     api:
@@ -28,6 +36,7 @@ services:
         depends_on:
             db:
                 condition: service_healthy
+        logging: *default-logging
         restart: unless-stopped
 
     caddy:
@@ -44,6 +53,7 @@ services:
             - caddy-config:/config
         depends_on:
             - api
+        logging: *default-logging
         restart: unless-stopped
 
 volumes:

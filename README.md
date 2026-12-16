@@ -2,7 +2,7 @@
 
 Live demo: https://miyalee.github.io/the-goals/
 
-A React + TypeScript frontend for exploring Australian job markets by occupation. Context shares member and city selections, and the Job stability screen uses live API data with interactive D3 charts. The other charts remain labelled static examples while the backend integration is being completed. The existing GitHub Pages release remains the earlier standalone demo until the business API is deployed.
+A React + TypeScript frontend for exploring Australian job markets by occupation. Context shares member and city selections, and the Job stability screen uses live API data with interactive D3 charts. The other charts remain labelled static examples while the backend integration is being completed. The production frontend connects to the API hosted on an Azure virtual machine behind Caddy HTTPS.
 
 ## Run locally
 
@@ -62,7 +62,7 @@ the-goals/
 │   ├── src/                # API routes, scoring, database pool and shared types
 │   ├── db/                 # PostgreSQL schema and CSV import scripts
 │   └── data/               # Job demand dataset
-├── compose.yml             # Local PostgreSQL 16 service
+├── compose.yml             # PostgreSQL, API and Caddy; server profile for deployment
 ├── .env.example            # Configuration template; .env stays local
 └── docs/                   # Local learning notes and design references (ignored)
 ```
@@ -97,4 +97,16 @@ The local API exposes these GET endpoints on `http://localhost:8080`:
 
 Initialize an empty database from the repository root using `docker compose exec db psql -U goals -d goals -f /db/schema.sql`, then `docker compose exec db psql -U goals -d goals -f /db/import.sql`. These scripts import the included 74,496-row dataset; reruns skip existing primary keys rather than updating values.
 
-Run `npm test` in `api/` for scoring tests. Scores are normalized across all eight cities, and household rankings use the weaker member score. The frontend now loads occupations and scores from this local API. Production API deployment and the remaining charts are pending. Run `npm test` in `web/` with Node.js 24+ to verify ranking and summary logic.
+Run `npm test` in `api/` for scoring tests. Scores are normalized across all eight cities, and household rankings use the weaker member score. The frontend now loads occupations and scores from this local API. The production API is deployed; the remaining interactive charts are pending. Run `npm test` in `web/` with Node.js 24+ to verify ranking and summary logic.
+
+## Container logs
+
+All three Compose services use Docker's `json-file` logging driver with rotation: `max-size: "10m"` and `max-file: "3"`. Each container retains approximately 30 MB of stdout/stderr logs; older files are removed automatically. This limit covers Docker logs, not database storage or files written inside containers.
+
+After pulling a logging configuration change on the server, apply it by recreating the services (a restart alone does not update logging options):
+
+```sh
+docker compose --profile server up -d db api caddy
+```
+
+This can briefly interrupt API access while containers are replaced. Named database and certificate volumes are retained. View recent API logs with `docker compose logs api --tail 100`.
