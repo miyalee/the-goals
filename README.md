@@ -2,7 +2,19 @@
 
 Live demo: https://miyalee.github.io/the-goals/
 
-A React + TypeScript frontend for exploring Australian job markets by occupation. Context shares member and city selections, and the Job stability screen uses live API data with interactive D3 charts. The other charts remain labelled static examples while the backend integration is being completed. The production frontend connects to the API hosted on an Azure virtual machine behind Caddy HTTPS.
+A full-stack app for exploring and comparing Australian cities by job demand, growth, and stability. Select from 48 occupations across eight cities, compare individual and shared city rankings, and explore the interactive Job stability chart. Built with React, TypeScript and D3, backed by a Node.js / Express / PostgreSQL API on Azure with Docker and Caddy HTTPS. The remaining charts are labelled static examples while their interactive versions are being developed.
+
+## Design evolution
+
+The Goals began as **Next Chapter**, an earlier city-analysis prototype. User research showed that the data charts and summaries were difficult to understand. This informed the redesign into The Goals, with a clearer visual hierarchy and a Quick Summary alongside each chart.
+
+The current implementation builds on that direction with plain-language axis and metric explanations, short examples using the selected members’ actual results, and nearby tooltips for exploring individual data points. The aim is to help people understand how the data supports a city comparison.
+
+| Next Chapter · earlier prototype | The Goals · redesigned prototype |
+| --- | --- |
+| ![Next Chapter prototype with a city map and recommendation panel](images/design-evolution/next-chapter.jpg) | ![The Goals redesigned prototype with a shared journey and ranked city shortlist](images/design-evolution/the-goals.jpg) |
+
+These screenshots document the design iteration. The live app has since moved to a seven-step flow with API-driven rankings, chart explanations and interactive data exploration.
 
 ## Run locally
 
@@ -31,16 +43,19 @@ Deploy the contents of `web/dist/` to any static host. Asset paths are relative.
 GitHub Pages serves the `gh-pages` branch, which holds only the built files. After committing to `main`:
 
 ```sh
-cd web
-npm run build
-touch dist/.nojekyll
-cd dist
-git init -b gh-pages
-git add -A
-git commit -m "Deploy"
-git push -f https://github.com/miyalee/the-goals.git gh-pages
-cd .. && rm -rf dist
+# Run from the repository root; preserve the gh-pages branch history.
+npm --prefix web run build
+pages_release_dir=$(mktemp -d "${TMPDIR:-/tmp}/the-goals-pages.XXXXXX")
+git clone --single-branch --branch gh-pages https://github.com/miyalee/the-goals.git "$pages_release_dir"
+git -C "$pages_release_dir" rm -r --ignore-unmatch .
+cp -R web/dist/. "$pages_release_dir/"
+touch "$pages_release_dir/.nojekyll"
+git -C "$pages_release_dir" add -A
+git -C "$pages_release_dir" commit -m "Deploy web"
+git -C "$pages_release_dir" push origin gh-pages
 ```
+
+Run each step only after the previous step succeeds. GitHub Pages automatically publishes the pushed build; pushing source code to main does not currently build or deploy the frontend. Remove the temporary release directory when finished.
 
 ## Project structure
 
@@ -74,7 +89,7 @@ the-goals/
 
 The Job stability chart is interactive and reads the scoring API. Right-hand rankings and concise comparisons use live scores and selected cities. Other chart images remain marked as static examples. The prompt chips, AI assistant input and "Export Final Report" are visual only. Selection persists while navigating, but resets on a browser refresh.
 
-## Backend development (in progress)
+## Backend development
 
 Requires Node.js 24+ and a running Docker engine. From the repository root, copy `.env.example` to `.env` and set a local `DB_PASSWORD` if `.env` does not already exist. Then run:
 
@@ -110,3 +125,9 @@ docker compose --profile server up -d db api caddy
 ```
 
 This can briefly interrupt API access while containers are replaced. Named database and certificate volumes are retained. View recent API logs with `docker compose logs api --tail 100`.
+
+## Current milestone and next work
+
+As of 16 December 2026, the first full-stack release is live: Docker Compose runs PostgreSQL, the Node.js API and Caddy on Azure; GitHub Pages serves the frontend. The live Job stability chart and all summary rankings use the scoring API. Release: main `8e76592`, Pages `47ada62`; the Pages deployment completed successfully.
+
+Next: add a clearly labelled default-scenario snapshot for API outages, implement monthly demand and market-share endpoints, then replace the remaining six static charts. Snapshot fallback, custom CI/CD, AI chat and report export are not implemented yet. Existing interactive chart styling and member colors remain the reference for new charts.
