@@ -18,5 +18,39 @@ services:
             retries: 10
         restart: unless-stopped
 
+    api:
+        build: ./api
+        profiles: ["server"]
+        environment:
+            DB_HOST: db
+            DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
+            CORS_ORIGIN: ${CORS_ORIGIN}
+        depends_on:
+            db:
+                condition: service_healthy
+        restart: unless-stopped
+
+    caddy:
+        image: caddy:2
+        profiles: ["server"]
+        ports:
+            - "80:80"
+            - "443:443"
+        environment:
+            DOMAIN: ${DOMAIN}
+        volumes:
+            - ./Caddyfile:/etc/caddy/Caddyfile:ro
+            - caddy-data:/data
+            - caddy-config:/config
+        depends_on:
+            - api
+        restart: unless-stopped
+
 volumes:
     db-data:
+    caddy-data:
+        external: true
+        name: the-goals-caddy-data
+    caddy-config:
+        external: true
+        name: the-goals-caddy-config
