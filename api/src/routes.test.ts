@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import { pool } from "./db.ts";
 import type { ScoresResponse } from "./types.ts";
 
-// 用真正的 HTTP 请求验证 Express 路由；只替换数据库查询，不需要运行测试数据库。
+// Exercise Express through real HTTP requests, mocking only database queries.
 process.env.CORS_ORIGIN = "https://miyalee.github.io";
 const { app } = await import("./app.ts");
 let server: Server;

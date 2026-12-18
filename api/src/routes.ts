@@ -6,13 +6,13 @@ import type { City, CityMetrics, MemberScores, Occupation, ScoresResponse } from
 
 export const routes = Router();
 
-// 只检查 API 进程能否响应，不查询数据库；数据库是否可用需另测业务接口。
+// Check process liveness only; use a data endpoint to verify database access.
 routes.get("/health", (_req, res) => {
     res.json({ ok: true });
 });
 
 routes.get("/cities", async (_req, res) => {
-    // query 的泛型描述行的 TypeScript 类型，实际查询结果在 result.rows 中。
+    // The generic describes each row; result.rows contains the query results.
     const result = await pool.query<City>("SELECT id, name, state, lat, lng FROM cities ORDER BY name");
     res.json(result.rows);
 });
@@ -22,10 +22,10 @@ routes.get("/occupations", async (_req, res) => {
     res.json(result.rows);
 });
 
-// 每个职业先汇总全部八城，再算分；前端勾选城市不参与 SQL 或归一化。
-// GROUP BY 合并同城月份，FILTER 分别选出 2025 与 2019 的月均值。
-// CV = 样本标准差 / 均值，越小表示相对波动越小；NULLIF 避免除零。
-// 数据含 2026 年，但当前评分统一截止 2025-12，防止混入不完整年度。
+// Aggregate all eight cities per occupation; frontend selection does not affect queries or normalisation.
+// GROUP BY combines months per city; FILTER selects the 2025 and 2019 monthly averages.
+// CV is sample standard deviation / mean; lower means less relative variation. NULLIF avoids division by zero.
+// Scores end at December 2025 so the incomplete 2026 year does not affect comparisons.
 const METRICS_SQL = `
     SELECT
         city_id AS "cityId",
@@ -40,14 +40,14 @@ const METRICS_SQL = `
 `;
 
 const scoresQuery = z.object({
-    // URL 中的 "2H,26" → ["2H", "26"]；允许 1–2 人，同职业可重复。
+    // Parse "2H,26" into ["2H", "26"]; allow one or two members, including duplicate occupations.
     occupations: z.string()
         .transform((value) => value.split(",").map((code) => code.trim()))
         .pipe(z.array(z.string().min(1).max(16)).min(1).max(2)),
 });
 
 routes.get("/scores", async (req, res) => {
-    // 1. 校验外部输入。格式错误返回 400；return 避免继续查询和重复响应。
+    // 1. Validate input. Return 400 for malformed queries and stop before accessing the database.
     const query = scoresQuery.safeParse(req.query);
     if (!query.success) {
         res.status(400).json({ error: "occupations must be 1–2 comma-separated ANZSCO codes" });
@@ -55,9 +55,9 @@ routes.get("/scores", async (req, res) => {
     }
 
     const members: MemberScores[] = [];
-    // 2. 按请求顺序查询和计算，返回成员顺序必须与前端成员一致。
+    // 2. Query and score in request order to preserve the frontend member order.
     for (const code of query.data.occupations) {
-        // $1 的值通过参数数组单独传入，不把用户输入拼接进 SQL。
+        // Pass user input separately as the $1 parameter instead of interpolating it into SQL.
         const occupationResult = await pool.query<Occupation>(
             "SELECT code, title FROM occupations WHERE code = $1",
             [code],
@@ -75,7 +75,7 @@ routes.get("/scores", async (req, res) => {
         members.push({ occupation, cities: scoreCities(metrics.rows) });
     }
 
-    // 3. 合并家庭排名并返回 JSON。res.json 会设置 JSON 类型并结束响应。
+    // 3. Combine household scores; res.json sets the content type and sends the response.
     const response: ScoresResponse = {
         members,
         household: householdScores(members.map((member) => member.cities)),

@@ -91,8 +91,6 @@ The Job stability chart is interactive and reads the scoring API. Right-hand ran
 
 ## Backend development
 
-For a guided walkthrough of requests, SQL, scoring and deployment, see [the backend reading guide](api/README.md).
-
 Requires Node.js 24+ and a running Docker engine. From the repository root, copy `.env.example` to `.env` and set a local `DB_PASSWORD` if `.env` does not already exist. Then run:
 
 ```sh

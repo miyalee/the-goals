@@ -4,7 +4,7 @@ function round1(value: number): number {
     return Math.round(value * 10) / 10;
 }
 
-// min-max 把不同单位统一到 0–100；全相等时无法区分高低，统一给中性 50 分。
+// Normalise different units to 0–100; equal values all receive a neutral score of 50.
 function normalizeScores(values: number[]): number[] {
     const min = Math.min(...values);
     const max = Math.max(...values);
@@ -12,8 +12,8 @@ function normalizeScores(values: number[]): number[] {
     return values.map((value) => (max === min ? 50 : (100 * (value - min)) / (max - min)));
 }
 
-// 纯函数：只用传入数据计算，不查询数据库、不修改输入，方便独立测试。
-// 必须传一个职业的全部候选城市；先算分再过滤，才能保持同城同职业的分数稳定。
+// Pure calculation: no database access or input mutation, so it can be tested independently.
+// Pass all cities for one occupation; filter after scoring to keep individual city scores stable.
 export function scoreCities(metrics: CityMetrics[]): CityScore[] {
     const cityIds = new Set<string>();
     for (const metric of metrics) {
@@ -37,10 +37,10 @@ export function scoreCities(metrics: CityMetrics[]): CityScore[] {
 
     const currentScores = normalizeScores(metrics.map((metric) => metric.current2025));
     const growthScores = normalizeScores(growth);
-    // CV 越小越稳定，取负数后再归一化，使更稳定的城市得分更高。
+    // Negate CV before normalising so lower variation produces a higher stability score.
     const stabilityScores = normalizeScores(metrics.map((metric) => -metric.cv));
 
-    // 先用未舍入的三项分数求均值，最后才保留一位小数，避免累计舍入误差。
+    // Average the unrounded component scores before rounding to avoid accumulating rounding error.
     return metrics.map((metric, index) => ({
         cityId: metric.cityId,
         current2025: round1(metric.current2025),
@@ -54,7 +54,7 @@ export function scoreCities(metrics: CityMetrics[]): CityScore[] {
     }));
 }
 
-// 按 cityId 对齐成员分数，避免城市数组顺序不同导致张冠李戴。
+// Match members by cityId so different array orders cannot mix scores from different cities.
 export function householdScores(members: CityScore[][]): HouseholdScore[] {
     if (members.length === 0) {
         return [];
@@ -78,12 +78,12 @@ export function householdScores(members: CityScore[][]): HouseholdScore[] {
         throw new Error("All members must have scores for the same cities");
     }
 
-    // 家庭分采用成员中的最低综合分，兼顾较弱的一方；单人时就是自己的分数。
+    // Use the lowest member score as the shared fit; a single member retains their own score.
     const scores = cityIds.map((cityId) => ({
         cityId,
         score: Math.min(...byMember.map((member) => member.get(cityId)!)),
     }));
-    // 同分用 cityId 固定顺序；rank 是展示位次，不代表打破了数值上的并列。
+    // Break display-order ties by cityId; rank is a list position, not a claim of different scores.
     scores.sort((a, b) => b.score - a.score || (a.cityId < b.cityId ? -1 : a.cityId > b.cityId ? 1 : 0));
 
     return scores.map((city, i) => ({ ...city, rank: i + 1 }));

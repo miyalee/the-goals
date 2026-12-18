@@ -1,4 +1,4 @@
--- 先装入临时表并校验，再写正式表；失败时整个事务回滚。
+-- Validate rows in a temporary table before inserting; roll back the transaction on failure.
 \set ON_ERROR_STOP on
 BEGIN;
 
@@ -11,7 +11,7 @@ CREATE TEMP TABLE raw (
     value double precision NOT NULL
 ) ON COMMIT DROP;
 
--- /data 是 Compose 挂载到数据库容器内的只读目录；HEADER 跳过 CSV 标题行。
+-- Compose mounts /data read-only in the database container; HEADER skips the CSV header.
 COPY raw FROM '/data/ivi_8_cities.csv' CSV HEADER;
 
 DO $$
@@ -46,13 +46,13 @@ BEGIN
 END;
 $$;
 
--- DISTINCT 去掉月度记录中重复出现的职业，只保留不同的 code/title 组合。
+-- DISTINCT keeps one copy of each occupation code/title pair across monthly records.
 INSERT INTO occupations (code, title)
 SELECT DISTINCT code, title
 FROM raw
 ON CONFLICT (code) DO NOTHING;
 
--- JOIN 把 CSV 城市名称转换成稳定的 city_id；冲突时跳过，不会更新已有值。
+-- JOIN resolves city names to stable IDs; conflicts are skipped without updating existing values.
 INSERT INTO demand (city_id, occupation_code, month, value)
 SELECT c.id, r.code, r.month, r.value
 FROM raw r

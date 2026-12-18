@@ -1,6 +1,6 @@
-# 读取容器环境变量 DOMAIN；公网域名会启用 Caddy 自动 HTTPS。
+# Read DOMAIN from the container environment; a public hostname enables automatic HTTPS.
 {$DOMAIN} {
 	encode gzip
-	# 将请求交给 Compose 网络中的 API，路径和查询参数一起转发。
+	# Forward requests, including their paths and queries, to the API on the Compose network.
 	reverse_proxy api:8080
 }

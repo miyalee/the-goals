@@ -1,12 +1,12 @@
 import pg from "pg";
 
-// 整个 API 进程共用一个连接池；pool.query 会借用连接，查询结束后自动归还。
-// 本地由 node --env-file 读取 .env，部署时由 Compose environment 传入配置。
+// Share one pool across the API process; pool.query borrows and automatically releases a connection.
+// Locally, node --env-file loads .env; in production, Compose supplies the environment.
 export const pool = new pg.Pool({
-    // 容器中的 localhost 指自己；Compose 用服务名 db 找到 PostgreSQL 容器。
+    // Inside a container, localhost refers to itself; Compose resolves db to the PostgreSQL service.
     host: process.env.DB_HOST ?? "localhost",
     port: 5432,
     user: "goals",
-    password: process.env.DB_PASSWORD, // API 登录数据库的密码，不是 SSH 私钥口令。
+    password: process.env.DB_PASSWORD, // Credential used by the API to connect to PostgreSQL.
     database: "goals",
 });

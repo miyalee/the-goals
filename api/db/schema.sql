@@ -1,4 +1,4 @@
--- psql 遇错立即停止；BEGIN/COMMIT 让整次建表作为一个事务提交。
+-- Stop psql on errors; BEGIN/COMMIT apply the schema as one transaction.
 \set ON_ERROR_STOP on
 BEGIN;
 
@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS occupations (
 );
 
 CREATE TABLE IF NOT EXISTS demand (
-    -- 外键保证城市和职业已存在；复合主键保证同城、同职业、同月只有一条记录。
+    -- Foreign keys require existing cities and occupations; the composite key prevents duplicate months.
     city_id text NOT NULL REFERENCES cities (id),
     occupation_code text NOT NULL REFERENCES occupations (code),
     month date NOT NULL,
@@ -33,7 +33,7 @@ INSERT INTO cities (id, name, state, lat, lng) VALUES
     ('gold-coast', 'Gold Coast', 'QLD', -28.0167, 153.4000),
     ('canberra', 'Canberra & ACT', 'ACT', -35.2809, 149.1300),
     ('newcastle', 'Newcastle & Hunter', 'NSW', -32.9283, 151.7817)
--- 已有城市跳过，重复执行不会清空或覆盖数据。
+-- Skip existing cities so reruns do not clear or overwrite data.
 ON CONFLICT (id) DO NOTHING;
 
 COMMIT;
