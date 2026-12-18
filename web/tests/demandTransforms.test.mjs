@@ -26,51 +26,51 @@ test("demand series use calendar order, retain zero and leave gaps in missing mo
     assert.deepEqual(input, before);
 });
 
-test("history includes eleven prior months before the January 2019 result", () => {
+test("annual history averages twelve months into seven years without mixing neighbouring years", () => {
     const points = [
-        ...pointsFor("sydney", "2018-01", "2018-12", 50),
-        ...pointsFor("sydney", "2019-01", "2019-12", 100),
+        ...pointsFor("sydney", "2018-01", "2018-12", 10000),
+        ...pointsFor("sydney", "2019-01", "2019-12", (month) => Number(month.slice(5))),
+        ...pointsFor("sydney", "2026-01", "2026-12", 10000),
     ];
+    const before = structuredClone(points);
     const [history] = buildDemandHistory(points);
-    assert.equal(history.cells.length, 84);
-    assert.equal(history.baseline, 100);
-    assert.equal(history.cells[0].month, "2019-01");
-    assert.ok(Math.abs(history.cells[0].index - (11 * 50 + 100) / 12) < 1e-10);
-    assert.equal(history.cells[11].index, 100);
+    assert.deepEqual(history.cells.map((cell) => cell.year), ["2019", "2020", "2021", "2022", "2023", "2024", "2025"]);
+    assert.equal(history.cells[0].average, 6.5);
+    assert.ok(history.cells.slice(1).every((cell) => cell.average === null));
+    assert.deepEqual(points, before);
 });
 
-test("history uses an exact independent 2019 baseline for each city", () => {
+test("annual history preserves each city's actual demand without index normalisation", () => {
     const points = [
-        ...pointsFor("sydney", "2018-01", "2019-12", 1.04),
+        ...pointsFor("sydney", "2019-01", "2019-12", 1.04),
         ...pointsFor("sydney", "2020-01", "2020-12", 2.08),
-        ...pointsFor("perth", "2018-01", "2020-12", 10),
+        ...pointsFor("perth", "2019-01", "2020-12", 10),
     ];
     const histories = buildDemandHistory(points);
     const sydney = histories.find((city) => city.cityId === "sydney");
     const perth = histories.find((city) => city.cityId === "perth");
-    assert.ok(Math.abs(sydney.baseline - 1.04) < 1e-10);
-    assert.ok(Math.abs(sydney.cells.find((cell) => cell.month === "2020-12").index - 200) < 1e-10);
-    assert.equal(perth.cells.find((cell) => cell.month === "2020-12").index, 100);
+    assert.ok(Math.abs(sydney.cells.find((cell) => cell.year === "2020").average - 2.08) < 1e-10);
+    assert.equal(perth.cells.find((cell) => cell.year === "2020").average, 10);
 });
 
-test("a missing rolling month stays unavailable instead of averaging fewer months", () => {
-    const points = pointsFor("sydney", "2018-01", "2021-12", 100).filter((point) => point.month !== "2020-03");
+test("a missing month invalidates only its own annual average", () => {
+    const points = pointsFor("sydney", "2019-01", "2021-12", 100).filter((point) => point.month !== "2020-03");
     const [history] = buildDemandHistory(points);
-    assert.equal(history.cells.find((cell) => cell.month === "2020-02").index, 100);
-    assert.equal(history.cells.find((cell) => cell.month === "2020-03").index, null);
-    assert.equal(history.cells.find((cell) => cell.month === "2021-02").index, null);
-    assert.equal(history.cells.find((cell) => cell.month === "2021-03").index, 100);
+    assert.equal(history.cells.find((cell) => cell.year === "2019").average, 100);
+    assert.equal(history.cells.find((cell) => cell.year === "2020").average, null);
+    assert.equal(history.cells.find((cell) => cell.year === "2021").average, 100);
 });
 
-test("zero or incomplete baselines cannot produce a demand index", () => {
+test("zero demand is valid and an incomplete 2019 year does not invalidate later years", () => {
     const points = [
-        ...pointsFor("perth", "2018-01", "2020-12", 0),
-        ...pointsFor("sydney", "2018-01", "2020-12", 100).filter((point) => point.month !== "2019-06"),
+        ...pointsFor("perth", "2019-01", "2025-12", 0),
+        ...pointsFor("sydney", "2019-01", "2025-12", 100).filter((point) => point.month !== "2019-06"),
     ];
-    for (const history of buildDemandHistory(points)) {
-        assert.equal(history.baseline, null);
-        assert.ok(history.cells.every((cell) => cell.index === null));
-    }
+    const histories = buildDemandHistory(points);
+    assert.ok(histories.find((row) => row.cityId === "perth").cells.every((cell) => cell.average === 0));
+    const sydney = histories.find((row) => row.cityId === "sydney");
+    assert.equal(sydney.cells[0].average, null);
+    assert.equal(sydney.cells[6].average, 100);
     assert.deepEqual(buildDemandHistory([]), []);
 });
 

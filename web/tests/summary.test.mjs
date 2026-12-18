@@ -110,14 +110,13 @@ test("trend summaries rank complete 2025 averages and calculate change against e
     assert.deepEqual(points, before);
 });
 
-test("history summaries match the heatmap's exact December 2025 trailing-year index", () => {
-    const points = [...monthlySeries("sydney", 100.037, 125.046), ...monthlySeries("perth", 100, 80)];
+test("history rankings use the heatmap's exact 2025 annual demand, not a relative index", () => {
+    const points = [...monthlySeries("sydney", 100.037, 125.046), ...monthlySeries("perth", 1, 80)];
     const ranked = rankDemandHistory(points, ["sydney", "perth"]);
     assert.deepEqual(ranked.map((item) => item.cityId), ["sydney", "perth"]);
-    assert.ok(Math.abs(ranked[0].index - (125.046 / 100.037 * 100)) < 1e-10);
-    assert.notEqual(ranked[0].index, 125.046);
-    assert.match(demandHistoryInsight(ranked), /December 2025 index of 125.0.*25.0% above.*2019/);
-    assert.match(demandHistoryInsight(rankDemandHistory(points, ["perth"])), /80.0.*20.0% below/);
+    assert.ok(Math.abs(ranked[0].average - 125.046) < 1e-10);
+    assert.match(demandHistoryInsight(ranked), /Sydney averaged 125.*2025.*12 months/);
+    assert.match(demandHistoryInsight(rankDemandHistory(points, ["perth"])), /Perth averaged 80/);
 });
 
 test("missing months never become zero demand or an invented baseline", () => {
@@ -132,21 +131,21 @@ test("missing months never become zero demand or an invented baseline", () => {
         assert.equal(trends[0].average, 125);
         assert.equal(trends[0].growthPct, null);
         assert.match(demandTrendInsight(trends), /baseline is unavailable/);
-        assert.deepEqual(rankDemandHistory(points, ["sydney"]), []);
+        assert.equal(rankDemandHistory(points, ["sydney"])[0].average, 125);
     }
 });
 
-test("zero, unchanged and tied indices are described without implying future job security", () => {
+test("zero and tied annual demand are described without implying future job security", () => {
     const points = [...monthlySeries("sydney", 100, 100), ...monthlySeries("brisbane", 100, 100)];
     const tied = rankDemandHistory(points, ["sydney", "brisbane"]);
     assert.equal(tied[0].cityId, "brisbane");
     const insight = demandHistoryInsight(tied);
-    assert.match(insight, /100.0.*about level with/);
+    assert.match(insight, /averaged 100.*2025/);
     assert.match(insight, /2 selected cities share this top value/);
     assert.doesNotMatch(insight, /guarantee|future|job security/i);
     const zero = rankDemandHistory(monthlySeries("perth", 100, 0), ["perth"]);
-    assert.equal(zero[0].index, 0);
-    assert.match(demandHistoryInsight(zero), /100.0% below/);
+    assert.equal(zero[0].average, 0);
+    assert.match(demandHistoryInsight(zero), /averaged 0/);
 });
 
 test("monthly rankings handle duplicate points, no selection and unavailable data", () => {
@@ -156,5 +155,5 @@ test("monthly rankings handle duplicate points, no selection and unavailable dat
     assert.deepEqual(rankDemandHistory(points, []), []);
     assert.match(marketShareInsight([]), /No market-share data/);
     assert.match(demandTrendInsight([]), /No complete 2025/);
-    assert.match(demandHistoryInsight([]), /complete 2019 baseline/);
+    assert.match(demandHistoryInsight([]), /complete 2025 series/);
 });

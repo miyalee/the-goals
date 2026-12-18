@@ -87,7 +87,7 @@ the-goals/
 - `#/setup`: Setup 1 (Maya only). "Add Another Member" adds Alex (Setup 2); the × removes Alex.
 - `#/analysis/<step-id>`: the 7 analysis screens. Step ids are in `web/src/data.ts`.
 
-All seven analysis screens render interactive SVG from the API: city selection map, market-share treemaps, monthly demand lines, rolling demand-index heatmaps, job-stability bubbles, career match and a recommendation map. Single-member career match uses grouped score bars. Rankings and summaries follow the selected members, cities and chart time windows. The prompt chips, AI assistant input and "Export Final Report" are visual only. Selection persists while navigating, but resets on a browser refresh.
+All seven analysis screens render interactive SVG from the API: city selection map, market-share treemaps, monthly demand lines, annual demand heatmaps, job-stability bubbles, career match and a recommendation map. Single-member career match uses grouped score bars. Rankings and summaries follow the selected members, cities and chart time windows. The prompt chips, AI assistant input and "Export Final Report" are visual only. Selection persists while navigating, but resets on a browser refresh.
 
 ## Backend development
 
@@ -134,7 +134,7 @@ As of 16 December 2026, the first full-stack release is live: Docker Compose run
 
 On 18 December 2026, the source gained the monthly demand and market-share endpoints and the remaining six interactive charts. Backend and frontend integration has been verified locally; this feature update is not yet deployed. Deploy the API first, verify both new endpoints, then build and publish the frontend.
 
-Successful public-data responses cache for one day; health and errors use `no-store`. Bump `DATA_VERSION` in `web/src/api.ts` when changing the dataset or scoring rules to invalidate cached responses. Market shares always use all eight cities; selection only filters or dims the presentation. History uses a trailing 12-month mean relative to each city's exact 2019 mean, with preceding 2018 months included.
+Successful public-data responses cache for one day; health and errors use `no-store`. Bump `DATA_VERSION` in `web/src/api.ts` when changing the dataset or scoring rules to invalidate cached responses. Market shares always use all eight cities; selection only filters or dims the presentation. History shows one average of all twelve monthly observations per year, from 2019 to 2025. Member-colour gradients share the same demand scale across both panels, and city filtering does not change that scale.
 
 Australian state boundaries are bundled from public-domain Natural Earth data; [source and attribution](web/src/charts/data/README.md).
 

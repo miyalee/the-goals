@@ -92,7 +92,7 @@ export type DemandTrendCity = {
 
 export type DemandHistoryCity = {
     cityId: string;
-    index: number;
+    average: number;
 };
 
 function rankSelected<T extends { cityId: string }>(cities: T[], selectedIds: string[], value: (city: T) => number): T[] {
@@ -135,12 +135,12 @@ export function rankDemandTrends(points: DemandPoint[], selectedIds: string[]): 
 }
 
 export function rankDemandHistory(points: DemandPoint[], selectedIds: string[]): DemandHistoryCity[] {
-    // Reuse the heatmap calculation so the summary has the same full 12-month window and exact 2019 baseline.
+    // Rank the same annual averages shown in the heatmap's final column.
     const cities = buildDemandHistory(points).flatMap(({ cityId, cells }): DemandHistoryCity[] => {
-        const latest = cells.find((cell) => cell.month === "2025-12");
-        return latest?.index !== null && latest?.index !== undefined ? [{ cityId, index: latest.index }] : [];
+        const latest = cells.find((cell) => cell.year === "2025");
+        return latest?.average !== null && latest?.average !== undefined ? [{ cityId, average: latest.average }] : [];
     });
-    return rankSelected(cities, selectedIds, (city) => city.index);
+    return rankSelected(cities, selectedIds, (city) => city.average);
 }
 
 function tieExplanation<T>(ranked: T[], value: (city: T) => number): string {
@@ -171,10 +171,8 @@ export function demandTrendInsight(ranked: DemandTrendCity[]): string {
 export function demandHistoryInsight(ranked: DemandHistoryCity[]): string {
     const best = ranked[0];
     if (!best) {
-        return "A complete 2019 baseline and 2025 series are needed for this comparison.";
+        return "A complete 2025 series is needed for this comparison.";
     }
-    const change = Math.round((best.index - 100) * 10) / 10;
-    const comparison = change === 0 ? "about level with" : `about ${scoreLabel(Math.abs(change))}% ${change > 0 ? "above" : "below"}`;
-    return `${cityName(best.cityId)} has a December 2025 index of ${scoreLabel(best.index)}: its 12-month average was ${comparison} its 2019 monthly average.`
-        + tieExplanation(ranked, (city) => city.index);
+    return `${cityName(best.cityId)} averaged ${demandLabel(best.average)} in monthly hiring demand in 2025. Each annual cell averages all 12 months.`
+        + tieExplanation(ranked, (city) => city.average);
 }

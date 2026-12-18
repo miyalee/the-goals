@@ -137,7 +137,7 @@ type SummaryRank = { cityId: string; label: string };
 const dataSummaryHeadings: Record<DataSummaryKind, { title: string; unit: string }> = {
     marketShare: { title: "City market share", unit: "2015–2025 · Share of all eight cities" },
     demandTrend: { title: "Monthly demand · 2025", unit: "Annual monthly average" },
-    demandHistory: { title: "Demand index · Dec 2025", unit: "12-month average · 2019 baseline = 100" },
+    demandHistory: { title: "Annual demand · 2025", unit: "Average monthly hiring demand" },
 };
 
 function DataChartExplanation({ kind }: { kind: DataSummaryKind }) {
@@ -148,10 +148,10 @@ function DataChartExplanation({ kind }: { kind: DataSummaryKind }) {
             <p><strong>Colour · Growth.</strong> Darker blocks show a higher percentage change from the 2019 average to the 2025 average; this can still be a decline.</p>
         </> : kind === "demandTrend" ? <>
             <p><strong>Horizontal · Time.</strong> Each line follows one city from January 2015 to December 2025.</p>
-            <p><strong>Vertical · Demand.</strong> Higher lines mean more monthly hiring demand. The same scale is used for all members; grey lines show unselected cities. The ranking below compares 2025 monthly averages.</p>
+            <p><strong>Vertical · Demand.</strong> Higher lines mean more monthly hiring demand. The same scale is used for all members; grey lines show unselected cities. The ranking compares 2025 monthly averages.</p>
         </> : <>
-            <p><strong>Columns · Time; rows · Cities.</strong> Each cell shows a 12-month average, ending in that month, from 2019 to 2025.</p>
-            <p><strong>Colour · Demand index.</strong> 100 matches the city's 2019 monthly average. Red is below that level; green is above it. The ranking uses December 2025.</p>
+            <p><strong>Columns · Time; rows · Cities.</strong> Each column is one year from 2019 to 2025. Each row is a city; every cell averages that year's 12 months.</p>
+            <p><strong>Colour · Demand.</strong> Lighter shades mean less demand; darker shades mean more. Each member keeps their own colour, with the same demand scale across both panels. The ranking uses 2025.</p>
         </>}
         <p className="summary-reading__context">These describe past hiring demand, not future job openings.</p>
     </section>;
@@ -176,20 +176,13 @@ function DataRankings({ kind, demand, markets }: DataSummaryProps & { kind: Data
             insight = demandTrendInsight(ranked);
         } else {
             const ranked = rankDemandHistory(monthly?.points ?? [], selectedCityIds);
-            cities = ranked.map((city) => ({ cityId: city.cityId, label: scoreLabel(city.index) }));
+            cities = ranked.map((city) => ({ cityId: city.cityId, label: demandLabel(city.average) }));
             insight = demandHistoryInsight(ranked);
         }
         return { member, index, cities, insight };
     });
     return <div className="live-summary">
         <div className="live-summary__heading"><h3>{heading.title}</h3><span>{heading.unit}</span></div>
-        <DataChartExplanation kind={kind} />
-        <div className="summary-insights" aria-label="Examples from your selected cities">
-            {views.map(({ member, index, insight }) => <div className="summary-insights__item" key={member.id}
-                style={{ "--member-color": memberColor(index) } as CSSProperties}>
-                <span className="summary-insights__name">{member.name}</span><p>{insight}</p>
-            </div>)}
-        </div>
         <div className="live-rankings">
             {views.map(({ member, index, cities }) => <section className="live-rankings__member" key={member.id}
                 style={{ "--member-color": memberColor(index) } as CSSProperties} aria-label={`${member.name} ${heading.title}`}>
@@ -205,6 +198,13 @@ function DataRankings({ kind, demand, markets }: DataSummaryProps & { kind: Data
                     </li>)}
                 </ol> : <p className="summary-insight">No comparable values.</p>}
             </section>)}
+        </div>
+        <div className="summary-insights" aria-label="Chart explanation and examples">
+            <DataChartExplanation kind={kind} />
+            {views.map(({ member, index, insight }) => <div className="summary-insights__item" key={member.id}
+                style={{ "--member-color": memberColor(index) } as CSSProperties}>
+                <span className="summary-insights__name">{member.name}</span><p>{insight}</p>
+            </div>)}
         </div>
     </div>;
 }
