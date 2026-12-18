@@ -102,12 +102,18 @@ function Household({ scores, recommendation }: { scores: ScoresResponse; recomme
                     <p>{scoreLabel(winner.score)}<span> / 100</span></p>
                 </div>
             )}
-            <ol className="live-medals" aria-label="Selected city ranking">
+            <ol
+                className={recommendation ? "live-medals" : "live-rankings__list live-rankings__list--household"}
+                aria-label="Selected city ranking"
+                style={recommendation ? undefined : { "--member-color": members.length === 1 ? memberColor(0) : "#8b72cf" } as CSSProperties}
+            >
                 {ranked.slice(0, 3).map((city, index) => (
-                    <li key={city.cityId} className={index === 0 ? "is-first" : ""}>
-                        <img src={medals[index]} alt={"Position " + (index + 1)} />
-                        <TruncatedText className="live-medals__city" text={cityName(city.cityId)} />
-                        <strong>{scoreLabel(city.score)}</strong>
+                    <li key={city.cityId} className={recommendation && index === 0 ? "is-first" : ""}>
+                        {recommendation
+                            ? <img src={medals[index]} alt={"Position " + (index + 1)} />
+                            : <span className="live-rankings__position">{index + 1}</span>}
+                        <TruncatedText className={recommendation ? "live-medals__city" : "live-rankings__city"} text={cityName(city.cityId)} />
+                        <strong className={recommendation ? undefined : "live-rankings__value"}>{scoreLabel(city.score)}</strong>
                     </li>
                 ))}
             </ol>

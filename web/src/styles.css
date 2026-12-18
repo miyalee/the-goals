@@ -1609,6 +1609,9 @@ p {
 .live-rankings__position { color: var(--member-color); font-size: 10px; font-weight: 700; width: 10px; flex: none; }
 .live-rankings__city { font-size: 11px; color: #525566; line-height: 1.35; }
 .live-rankings__value { font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; margin-left: auto; white-space: nowrap; color: #343746; }
+/* Comparison rankings share one compact surface; medals belong to the final recommendation. */
+.live-rankings__list--household { margin: 0; padding: 9px; border-radius: 11px; background: color-mix(in srgb, var(--member-color) 8%, white); }
+
 .summary-insights { display: grid; gap: 12px; border-top: 1px solid #eeedf3; padding-top: 14px; }
 .summary-insights__item { border-left: 2px solid var(--member-color); padding-left: 10px; }
 .summary-insights__name { color: #444655; font-size: 11px; font-weight: 650; }
