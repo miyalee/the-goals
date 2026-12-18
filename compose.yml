@@ -1,4 +1,5 @@
 # Keep at most three 10 MB JSON log files per container (including the active file).
+# & 定义 YAML 锚点，下面的 * 引用同一份配置；修改日志选项后需重建容器。
 x-logging: &default-logging
     driver: json-file
     options:
@@ -9,16 +10,20 @@ services:
     db:
         image: postgres:16
         environment:
+            # 官方镜像在数据卷为空时初始化账号；改 .env 不会重设已有用户密码。
             POSTGRES_USER: goals
             POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
             POSTGRES_DB: goals
         ports:
+            # 宿主机地址:宿主机端口:容器端口；本地 API 访问它，不发布到公网接口。
             - "127.0.0.1:5432:5432"
         volumes:
+            # 命名卷保存数据库，后两项把 SQL/CSV 目录只读挂载进容器。
             - db-data:/var/lib/postgresql/data
             - ./api/db:/db:ro
             - ./api/data:/data:ro
         healthcheck:
+            # 检查是否接受连接，不代表业务表和数据已经导入。
             test: ["CMD-SHELL", "pg_isready -U goals -d goals"]
             interval: 5s
             timeout: 3s
@@ -27,15 +32,18 @@ services:
         restart: unless-stopped
 
     api:
+        # 用 api/Dockerfile 构建自己的镜像；server 组用于服务器部署。
         build: ./api
         profiles: ["server"]
         environment:
+            # Compose 自动建立服务网络，db 是数据库主机名；密码与数据库账号匹配。
             DB_HOST: db
             DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
             CORS_ORIGIN: ${CORS_ORIGIN}
         depends_on:
             db:
                 condition: service_healthy
+        # API 无 ports：Caddy 通过内部网络访问 api:8080。
         logging: *default-logging
         restart: unless-stopped
 
@@ -46,18 +54,21 @@ services:
             - "80:80"
             - "443:443"
         environment:
+            # Compose 从根 .env 读取 DOMAIN，再传给容器供 Caddyfile 使用。
             DOMAIN: ${DOMAIN}
         volumes:
             - ./Caddyfile:/etc/caddy/Caddyfile:ro
             - caddy-data:/data
             - caddy-config:/config
         depends_on:
+            # 只等待 API 容器启动，不保证 API 或数据库已经能处理业务请求。
             - api
         logging: *default-logging
         restart: unless-stopped
 
 volumes:
     db-data:
+    # external 使用阶段 1 已创建的卷，复用证书与配置；不会自动新建这些卷。
     caddy-data:
         external: true
         name: the-goals-caddy-data

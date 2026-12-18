@@ -11,10 +11,12 @@ type ScoreRequest = {
 
 export function useScores() {
     const { members } = useAnalysis();
+    // Only occupation changes require new scores; selected cities are filtered locally.
     const codes = members.map((member) => member.occupation.code).join(",");
     const [result, setResult] = useState<ScoreRequest>({ codes: "", scores: null, error: "" });
 
     useEffect(() => {
+        // Cleanup cancels the previous request; the guard also prevents a late result from winning.
         const controller = new AbortController();
         setResult({ codes, scores: null, error: "" });
         api.scores(codes.split(","), controller.signal)

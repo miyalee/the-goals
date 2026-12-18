@@ -50,13 +50,26 @@ export default function TruncatedText({ text, className = "" }: Props) {
         };
     }, [open]);
 
+    function showAfterFocusScroll() {
+        // Focusing can scroll the summary; measure after that scroll to place the popup nearby.
+        requestAnimationFrame(() => {
+            if (document.activeElement === textRef.current) {
+                setOpen(true);
+            }
+        });
+    }
+
     return (
         <span className={`truncated-text ${className}`}>
-            <span ref={textRef} className="truncated-text__value"
+            <span
+                ref={textRef}
+                className="truncated-text__value"
                 tabIndex={truncated ? 0 : undefined}
                 aria-describedby={open && truncated ? id : undefined}
-                onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}
-                onFocus={() => requestAnimationFrame(() => { if (document.activeElement === textRef.current) { setOpen(true); } })} onBlur={() => setOpen(false)}
+                onMouseEnter={() => setOpen(true)}
+                onMouseLeave={() => setOpen(false)}
+                onFocus={showAfterFocusScroll}
+                onBlur={() => setOpen(false)}
                 onClick={() => setOpen(true)}
                 onKeyDown={(event) => {
                     if (event.key === "Escape") {
@@ -65,9 +78,11 @@ export default function TruncatedText({ text, className = "" }: Props) {
                         event.preventDefault();
                         setOpen(true);
                     }
-                }}>
+                }}
+            >
                 {text}
             </span>
+            {/* Render outside the card so overflow scrolling does not clip the full name. */}
             {open && truncated && createPortal(
                 <span ref={popupRef} id={id} role="tooltip" className="full-name-tooltip" style={position}>{text}</span>,
                 document.body,

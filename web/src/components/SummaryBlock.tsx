@@ -5,7 +5,7 @@ import type { SummaryBlock as Block } from "../data.ts";
 import { CITIES, cityName } from "../data.ts";
 import { useAnalysis } from "../state/AnalysisContext.tsx";
 import { memberColor } from "../charts/memberColors.ts";
-import { demandLabel, growthLabel, householdInsight, memberInsight, rankCities, scoreLabel, selectedHousehold } from "../summary.ts";
+import { householdInsight, memberInsight, rankCities, rankingValue, scoreLabel, selectedHousehold } from "../summary.ts";
 import { ICONS } from "../assets.ts";
 import { Avatar } from "./common.tsx";
 
@@ -24,6 +24,7 @@ function CityOverview() {
 
 function Rankings({ block, scores }: { block: Extract<Block, { type: "rankings" }>; scores: ScoresResponse }) {
     const { members, selectedCityIds } = useAnalysis();
+    // Scores already cover all eight cities; selection only filters the display.
     const views = members.map((member, index) => ({
         member,
         index,
@@ -38,14 +39,18 @@ function Rankings({ block, scores }: { block: Extract<Block, { type: "rankings" 
             <div className="live-rankings">
                 {views.map(({ member, index, cities }) => (
                     <section className="live-rankings__member" style={{ "--member-color": memberColor(index) } as CSSProperties} key={member.id} aria-label={member.name + " " + block.title}>
-                        <div className="live-rankings__identity"><Avatar memberId={member.id} size={23} /><strong>{member.name}</strong><span className="live-rankings__dot" /></div>
+                        <div className="live-rankings__identity">
+                            <Avatar memberId={member.id} size={23} />
+                            <strong>{member.name}</strong>
+                            <span className="live-rankings__dot" />
+                        </div>
                         <TruncatedText className="live-rankings__occupation" text={member.occupation.title} />
                         <ol className="live-rankings__list">
                             {cities.slice(0, 4).map((city, rank) => (
                                 <li key={city.cityId}>
                                     <span className="live-rankings__position">{rank + 1}</span>
                                     <TruncatedText className="live-rankings__city" text={cityName(city.cityId)} />
-                                    <strong className="live-rankings__value">{block.metric === "current2025" ? demandLabel(city.current2025) : block.metric === "growthPct" ? growthLabel(city.growthPct) : scoreLabel(city.stabilityScore)}</strong>
+                                    <strong className="live-rankings__value">{rankingValue(city, block.metric)}</strong>
                                 </li>
                             ))}
                         </ol>
@@ -110,7 +115,9 @@ function Household({ scores, recommendation }: { scores: ScoresResponse; recomme
                     const city = scores.members[index]?.cities.find((item) => item.cityId === winner.cityId);
                     return city ? (
                         <div className="score-breakdown__row" style={{ "--member-color": memberColor(index) } as CSSProperties} key={member.id}>
-                            <span className="live-rankings__dot" /><span>{member.name}</span><strong>{scoreLabel(city.sustainabilityScore)}</strong>
+                            <span className="live-rankings__dot" />
+                            <span>{member.name}</span>
+                            <strong>{scoreLabel(city.sustainabilityScore)}</strong>
                         </div>
                     ) : null;
                 })}

@@ -7,8 +7,21 @@ export const scoreLabel = (value: number): string => value.toFixed(1);
 export const demandLabel = (value: number): string => number.format(value);
 export const growthLabel = (value: number): string => (value > 0 ? "+" : "") + value.toFixed(1) + "%";
 
+// Keep metric formatting out of the ranking JSX; each metric keeps its own unit.
+export function rankingValue(city: CityScore, metric: RankingMetric): string {
+    switch (metric) {
+        case "current2025":
+            return demandLabel(city.current2025);
+        case "growthPct":
+            return growthLabel(city.growthPct);
+        case "stabilityScore":
+            return scoreLabel(city.stabilityScore);
+    }
+}
+
 export function rankCities(cities: CityScore[], selectedIds: string[], metric: RankingMetric): CityScore[] {
     const selected = new Set(selectedIds);
+    // filter returns a new array, so sorting never changes the shared API response.
     return cities.filter((city) => selected.has(city.cityId))
         .sort((a, b) => b[metric] - a[metric] || (a.cityId < b.cityId ? -1 : a.cityId > b.cityId ? 1 : 0));
 }

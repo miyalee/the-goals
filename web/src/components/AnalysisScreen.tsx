@@ -73,6 +73,40 @@ function ChartPanel({ step, stepIndex, scores, error }: { step: Step; stepIndex:
         titleRef.current?.focus({ preventScroll: true });
     }, [stepIndex]);
 
+    // Keep loading, failure and chart rendering separate so each state is easy to follow.
+    let content: ReactNode;
+    if (step.id !== "job-stability") {
+        content = (
+            <>
+                {step.id !== "candidate-cities" && (
+                    <p className="demo-notice">Example chart for Nursing and ICT. Your selections update the Job stability chart.</p>
+                )}
+                <a
+                    className="chart-panel__zoom"
+                    href={CHARTS[step.chart]}
+                    target="_blank"
+                    rel="noopener"
+                    title="Open full size"
+                >
+                    <img className="chart-panel__image" src={CHARTS[step.chart]} alt={step.chartAlt} />
+                </a>
+                <p className="chart-panel__hint">Tap the chart to open it full size</p>
+            </>
+        );
+    } else if (error) {
+        content = <p className="chart-panel__error" role="alert">Unable to load scores: {error}</p>;
+    } else if (!scores) {
+        content = <p role="status">Loading scores…</p>;
+    } else {
+        // The API preserves occupation order; Context supplies the matching member identity.
+        const chartMembers = scores.members.map((member, index) => ({
+            ...member,
+            id: members[index].id,
+            name: members[index].name,
+        }));
+        content = <StabilityScatter members={chartMembers} selectedCities={selectedCityIds} />;
+    }
+
     return (
         <section className="card chart-panel" aria-labelledby="step-title">
             <h1 className="chart-panel__title" id="step-title" tabIndex={-1} ref={titleRef}>
@@ -80,26 +114,7 @@ function ChartPanel({ step, stepIndex, scores, error }: { step: Step; stepIndex:
                 {step.id === "job-stability" ? "Job stability" : step.title}
                 {step.titleHelp && <HelpBadge />}
             </h1>
-            {step.id === "job-stability" ? (
-                error ? <p className="chart-panel__error" role="alert">Unable to load scores: {error}</p>
-                    : !scores ? <p role="status">Loading scores…</p>
-                    : <StabilityScatter
-                        members={scores.members.map((member, index) => ({ ...member, id: members[index].id, name: members[index].name }))}
-                        selectedCities={selectedCityIds}
-                    />
-            ) : <>
-                {step.id !== "candidate-cities" && <p className="demo-notice">Example chart for Nursing and ICT. Your selections update the Job stability chart.</p>}
-            <a
-                className="chart-panel__zoom"
-                href={CHARTS[step.chart]}
-                target="_blank"
-                rel="noopener"
-                title="Open full size"
-            >
-                <img className="chart-panel__image" src={CHARTS[step.chart]} alt={step.chartAlt} />
-            </a>
-            <p className="chart-panel__hint">Tap the chart to open it full size</p>
-            </>}
+            {content}
         </section>
     );
 }
@@ -111,7 +126,9 @@ function SummaryPanel({ step, scores, error }: { step: Step; scores: ScoresRespo
     useLayoutEffect(() => {
         const body = bodyRef.current;
         const assistant = assistantRef.current;
-        if (!body || !assistant) return;
+        if (!body || !assistant) {
+            return;
+        }
 
         // Match the scroll clearance to the floating controls, including wrapped chips.
         const updateClearance = () => {
@@ -191,6 +208,7 @@ function Footer({ stepIndex, onPrevious, onNext }: { stepIndex: number; onPrevio
 }
 
 export default function AnalysisScreen({ stepIndex, onHome, onStep }: { stepIndex: number; onHome: () => void; onStep: (index: number) => void }) {
+    // One request feeds both chart and summary; changing steps does not refetch scores.
     const { scores, error } = useScores();
     const step = STEPS[stepIndex];
 

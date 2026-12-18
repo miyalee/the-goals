@@ -3,6 +3,7 @@ import type { Occupation, ScoresResponse } from "../../api/src/types.ts";
 const BASE_URL = import.meta.env.VITE_API_URL;
 
 async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
+    // fetch only rejects for network/cancellation errors; HTTP 4xx/5xx need an explicit check.
     const response = await fetch(`${BASE_URL}${path}`, { signal });
     if (!response.ok) {
         const body = await response.json().catch(() => ({}));

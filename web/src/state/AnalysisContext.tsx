@@ -17,6 +17,7 @@ type AnalysisState = {
 const AnalysisContext = createContext<AnalysisState | null>(null);
 const allCityIds = CITIES.map((city) => city.id);
 
+// Direct analysis links keep the two-member demo; setup starts with Maya only.
 function initialMembers(): Member[] {
     const defaults = window.location.hash.startsWith("#/analysis/")
         ? [MEMBERS.maya, MEMBERS.alex]
@@ -24,6 +25,7 @@ function initialMembers(): Member[] {
     return defaults.map((member) => ({ ...member, occupation: { ...member.occupation } }));
 }
 
+// Mounted above App: navigation preserves selections, while a full refresh resets them.
 export function AnalysisProvider({ children }: { children: ReactNode }) {
     const [members, setMembers] = useState<Member[]>(initialMembers);
     const [selectedCityIds, setSelectedCityIds] = useState<string[]>(() => [...allCityIds]);
