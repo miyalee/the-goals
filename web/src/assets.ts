@@ -1,16 +1,4 @@
 // Explicit URLs so Vite bundles every runtime image
-export const CHARTS = {
-    candidateCities: new URL("../assets/charts/candidate-cities-map.png", import.meta.url).href,
-    jobMarket: new URL("../assets/charts/job-market-treemaps.png", import.meta.url).href,
-    demandTrends: new URL("../assets/charts/demand-trends.png", import.meta.url).href,
-    jobHistory: new URL("../assets/charts/job-market-history.png", import.meta.url).href,
-    jobStability: new URL("../assets/charts/job-stability.png", import.meta.url).href,
-    careerMatch1: new URL("../assets/charts/career-match-scatter.png", import.meta.url).href,
-    careerMatch2: new URL("../assets/charts/career-match-scores.png", import.meta.url).href,
-    compareFinalists: new URL("../assets/charts/compare-finalists.png", import.meta.url).href,
-    recommendation: new URL("../assets/charts/final-recommendation-map.png", import.meta.url).href,
-};
-
 export const AVATARS = {
     maya: new URL("../assets/avatars/maya.jpg", import.meta.url).href,
     alex: new URL("../assets/avatars/alex.jpg", import.meta.url).href,

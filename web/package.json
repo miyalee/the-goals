@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "private": true,
     "type": "module",
-    "description": "The Goals: a guided Nursing and ICT city analysis demo for Maya and Alex.",
+    "description": "The Goals: explore Australian cities by job demand, growth and stability.",
     "engines": {
         "node": "^20.19.0 || >=22.12.0"
     },

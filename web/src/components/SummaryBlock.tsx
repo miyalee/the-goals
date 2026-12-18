@@ -1,11 +1,14 @@
 import TruncatedText from "./TruncatedText.tsx";
 import type { CSSProperties } from "react";
-import type { ScoresResponse } from "../../../api/src/types.ts";
+import type { DemandResponse, MarketShareResponse, ScoresResponse } from "../../../api/src/types.ts";
 import type { SummaryBlock as Block } from "../data.ts";
 import { CITIES, cityName } from "../data.ts";
 import { useAnalysis } from "../state/AnalysisContext.tsx";
 import { memberColor } from "../charts/memberColors.ts";
-import { householdInsight, memberInsight, rankCities, rankingValue, scoreLabel, selectedHousehold } from "../summary.ts";
+import {
+    demandHistoryInsight, demandLabel, demandTrendInsight, householdInsight, marketShareInsight, memberInsight,
+    rankCities, rankDemandHistory, rankDemandTrends, rankMarketShares, rankingValue, scoreLabel, selectedHousehold,
+} from "../summary.ts";
 import { ICONS } from "../assets.ts";
 import { Avatar } from "./common.tsx";
 
@@ -127,10 +130,106 @@ function Household({ scores, recommendation }: { scores: ScoresResponse; recomme
     );
 }
 
-export default function SummaryBlock({ block, scores, error }: { block: Block; scores: ScoresResponse | null; error: string }) {
+type DataSummaryKind = "marketShare" | "demandTrend" | "demandHistory";
+type DataSummaryProps = { demand?: DemandResponse[] | null; markets?: MarketShareResponse[] | null };
+type SummaryRank = { cityId: string; label: string };
+
+const dataSummaryHeadings: Record<DataSummaryKind, { title: string; unit: string }> = {
+    marketShare: { title: "City market share", unit: "2015–2025 · Share of all eight cities" },
+    demandTrend: { title: "Monthly demand · 2025", unit: "Annual monthly average" },
+    demandHistory: { title: "Demand index · Dec 2025", unit: "12-month average · 2019 baseline = 100" },
+};
+
+function DataChartExplanation({ kind }: { kind: DataSummaryKind }) {
+    return <section className="summary-reading" aria-label="How to read this chart">
+        <h4>How to read this chart</h4>
+        {kind === "marketShare" ? <>
+            <p><strong>Area · Market share.</strong> Larger blocks represent more of this occupation's average monthly demand across all eight cities in 2015–2025. Selecting fewer cities keeps these shares unchanged.</p>
+            <p><strong>Colour · Growth.</strong> Darker blocks show a higher percentage change from the 2019 average to the 2025 average; this can still be a decline.</p>
+        </> : kind === "demandTrend" ? <>
+            <p><strong>Horizontal · Time.</strong> Each line follows one city from January 2015 to December 2025.</p>
+            <p><strong>Vertical · Demand.</strong> Higher lines mean more monthly hiring demand. The same scale is used for all members; grey lines show unselected cities. The ranking below compares 2025 monthly averages.</p>
+        </> : <>
+            <p><strong>Columns · Time; rows · Cities.</strong> Each cell shows a 12-month average, ending in that month, from 2019 to 2025.</p>
+            <p><strong>Colour · Demand index.</strong> 100 matches the city's 2019 monthly average. Red is below that level; green is above it. The ranking uses December 2025.</p>
+        </>}
+        <p className="summary-reading__context">These describe past hiring demand, not future job openings.</p>
+    </section>;
+}
+
+function DataRankings({ kind, demand, markets }: DataSummaryProps & { kind: DataSummaryKind }) {
+    const { members, selectedCityIds } = useAnalysis();
+    const heading = dataSummaryHeadings[kind];
+    const views = members.map((member, index) => {
+        // Requests may be deduplicated or reordered; members sharing an occupation reuse its response.
+        const monthly = demand?.find((response) => response.occupation.code === member.occupation.code);
+        const market = markets?.find((response) => response.occupation.code === member.occupation.code);
+        let cities: SummaryRank[];
+        let insight: string;
+        if (kind === "marketShare") {
+            const ranked = rankMarketShares(market?.cities ?? [], selectedCityIds);
+            cities = ranked.map((city) => ({ cityId: city.cityId, label: `${scoreLabel(city.share)}%` }));
+            insight = marketShareInsight(ranked);
+        } else if (kind === "demandTrend") {
+            const ranked = rankDemandTrends(monthly?.points ?? [], selectedCityIds);
+            cities = ranked.map((city) => ({ cityId: city.cityId, label: demandLabel(city.average) }));
+            insight = demandTrendInsight(ranked);
+        } else {
+            const ranked = rankDemandHistory(monthly?.points ?? [], selectedCityIds);
+            cities = ranked.map((city) => ({ cityId: city.cityId, label: scoreLabel(city.index) }));
+            insight = demandHistoryInsight(ranked);
+        }
+        return { member, index, cities, insight };
+    });
+    return <div className="live-summary">
+        <div className="live-summary__heading"><h3>{heading.title}</h3><span>{heading.unit}</span></div>
+        <DataChartExplanation kind={kind} />
+        <div className="summary-insights" aria-label="Examples from your selected cities">
+            {views.map(({ member, index, insight }) => <div className="summary-insights__item" key={member.id}
+                style={{ "--member-color": memberColor(index) } as CSSProperties}>
+                <span className="summary-insights__name">{member.name}</span><p>{insight}</p>
+            </div>)}
+        </div>
+        <div className="live-rankings">
+            {views.map(({ member, index, cities }) => <section className="live-rankings__member" key={member.id}
+                style={{ "--member-color": memberColor(index) } as CSSProperties} aria-label={`${member.name} ${heading.title}`}>
+                <div className="live-rankings__identity">
+                    <Avatar memberId={member.id} size={23} /><strong>{member.name}</strong><span className="live-rankings__dot" />
+                </div>
+                <TruncatedText className="live-rankings__occupation" text={member.occupation.title} />
+                {cities.length ? <ol className="live-rankings__list">
+                    {cities.slice(0, 4).map((city, rank) => <li key={city.cityId}>
+                        <span className="live-rankings__position">{rank + 1}</span>
+                        <TruncatedText className="live-rankings__city" text={cityName(city.cityId)} />
+                        <strong className="live-rankings__value">{city.label}</strong>
+                    </li>)}
+                </ol> : <p className="summary-insight">No comparable values.</p>}
+            </section>)}
+        </div>
+    </div>;
+}
+
+export default function SummaryBlock({ block, scores, error, demand, markets, dataError }: DataSummaryProps & {
+    block: Block;
+    scores: ScoresResponse | null;
+    error: string;
+    dataError?: string;
+}) {
     const { selectedCityIds } = useAnalysis();
     if (block.type === "cityOverview") {
         return <CityOverview />;
+    }
+    if (block.type === "marketShare" || block.type === "demandTrend" || block.type === "demandHistory") {
+        if (selectedCityIds.length === 0) {
+            return <p className="summary-insight">Choose at least one city to compare.</p>;
+        }
+        if (dataError) {
+            return <p className="chart-panel__error" role="alert">Unable to load summary: {dataError}</p>;
+        }
+        if ((block.type === "marketShare" ? markets : demand) == null) {
+            return <p className="summary-insight" role="status">Loading summary…</p>;
+        }
+        return <DataRankings kind={block.type} demand={demand} markets={markets} />;
     }
     if (error) {
         return <p className="chart-panel__error" role="alert">Unable to load rankings: {error}</p>;

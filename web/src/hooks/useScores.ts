@@ -13,6 +13,7 @@ export function useScores() {
     const { members } = useAnalysis();
     // Only occupation changes require new scores; selected cities are filtered locally.
     const codes = members.map((member) => member.occupation.code).join(",");
+    const [attempt, setAttempt] = useState(0);
     const [result, setResult] = useState<ScoreRequest>({ codes: "", scores: null, error: "" });
 
     useEffect(() => {
@@ -31,9 +32,10 @@ export function useScores() {
                 }
             });
         return () => controller.abort();
-    }, [codes]);
+    }, [codes, attempt]);
 
     // Hide previous results immediately when the requested occupations change.
     const current = result.codes === codes ? result : { codes, scores: null, error: "" };
-    return { scores: current.scores, error: current.error, loading: !current.scores && !current.error };
+    return { scores: current.scores, error: current.error, loading: !current.scores && !current.error,
+        retry: () => setAttempt((value) => value + 1) };
 }

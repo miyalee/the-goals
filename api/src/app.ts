@@ -11,6 +11,11 @@ const allowedOrigins = process.env.CORS_ORIGIN
 
 // CORS controls which browser origins can read responses; it does not authenticate callers.
 app.use(cors({ origin: allowedOrigins }));
+// Errors and health checks are never cached; successful public-data routes override this.
+app.use((_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+});
 // Mount the router under /api, so its /scores route becomes /api/scores.
 app.use("/api", routes);
 
@@ -23,6 +28,7 @@ app.use((req, res) => {
 // Log details on the server and return a generic error to avoid exposing database internals.
 const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     console.error(err);
+    res.set("Cache-Control", "no-store");
     res.status(500).json({ error: "Internal server error" });
 };
 app.use(errorHandler);

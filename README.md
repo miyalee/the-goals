@@ -2,7 +2,7 @@
 
 Live demo: https://miyalee.github.io/the-goals/
 
-A full-stack app for exploring and comparing Australian cities by job demand, growth, and stability. Select from 48 occupations across eight cities, compare individual and shared city rankings, and explore the interactive Job stability chart. Built with React, TypeScript and D3, backed by a Node.js / Express / PostgreSQL API on Azure with Docker and Caddy HTTPS. The remaining charts are labelled static examples while their interactive versions are being developed.
+A full-stack app for exploring and comparing Australian cities by job demand, growth, and stability. Select from 48 occupations across eight cities, compare individual and shared city rankings, and explore interactive maps, market shares, demand trends, history and career-fit charts. Built with React, TypeScript and D3, backed by a Node.js / Express / PostgreSQL API on Azure with Docker and Caddy HTTPS. The source now includes all seven data-driven analysis screens; the hosted release is tracked below.
 
 ## Design evolution
 
@@ -26,7 +26,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. For the interactive chart, also start the local API on port 8080 (see below). The dev server uses a fixed port to match the API CORS origin.
+Open `http://localhost:5173`. For the interactive charts, also start the local API on port 8080 (see below). The dev server uses a fixed port to match the API CORS origin.
 
 ## Build
 
@@ -70,7 +70,7 @@ the-goals/
 │   │   ├── assets.ts        # Image URLs for Vite
 │   │   ├── state/          # AnalysisProvider and useAnalysis
 │   │   ├── hooks/          # Cancellable score requests
-│   │   ├── charts/         # D3/SVG job stability scatter plot
+│   │   ├── charts/         # Shared D3/SVG maps, time series and comparison charts
 │   │   └── styles.css
 │   └── assets/             # Static chart images, icons and avatars
 ├── api/                    # Node.js + TypeScript backend in progress
@@ -87,7 +87,7 @@ the-goals/
 - `#/setup`: Setup 1 (Maya only). "Add Another Member" adds Alex (Setup 2); the × removes Alex.
 - `#/analysis/<step-id>`: the 7 analysis screens. Step ids are in `web/src/data.ts`.
 
-The Job stability chart is interactive and reads the scoring API. Right-hand rankings and concise comparisons use live scores and selected cities. Other chart images remain marked as static examples. The prompt chips, AI assistant input and "Export Final Report" are visual only. Selection persists while navigating, but resets on a browser refresh.
+All seven analysis screens render interactive SVG from the API: city selection map, market-share treemaps, monthly demand lines, rolling demand-index heatmaps, job-stability bubbles, career match and a recommendation map. Single-member career match uses grouped score bars. Rankings and summaries follow the selected members, cities and chart time windows. The prompt chips, AI assistant input and "Export Final Report" are visual only. Selection persists while navigating, but resets on a browser refresh.
 
 ## Backend development
 
@@ -109,10 +109,12 @@ The local API exposes these GET endpoints on `http://localhost:8080`:
 | `/api/cities` | Eight cities with coordinates |
 | `/api/occupations` | Available occupation codes and titles |
 | `/api/scores?occupations=2H,26` | Per-member city scores and household rankings for one or two occupation codes |
+| `/api/demand?occupation=2H` | 132 monthly observations per city, January 2015–December 2025 |
+| `/api/market-share?occupation=2H` | Eight-city demand shares for 2015–2025 and growth from 2019 to 2025 |
 
 Initialize an empty database from the repository root using `docker compose exec db psql -U goals -d goals -f /db/schema.sql`, then `docker compose exec db psql -U goals -d goals -f /db/import.sql`. These scripts import the included 74,496-row dataset; reruns skip existing primary keys rather than updating values.
 
-Run `npm test` in `api/` for scoring tests. Scores are normalized across all eight cities, and household rankings use the weaker member score. The frontend now loads occupations and scores from this local API. The production API is deployed; the remaining interactive charts are pending. Run `npm test` in `web/` with Node.js 24+ to verify ranking and summary logic.
+Run `npm test` in `api/` for scoring tests. Scores are normalized across all eight cities, and household rankings use the weaker member score. The frontend now loads occupations and scores from this local API. The original production API is deployed; the new demand/share endpoints must be deployed before publishing this frontend version. Run `npm test` in `web/` with Node.js 24+ to verify ranking and summary logic.
 
 ## Container logs
 
@@ -130,4 +132,10 @@ This can briefly interrupt API access while containers are replaced. Named datab
 
 As of 16 December 2026, the first full-stack release is live: Docker Compose runs PostgreSQL, the Node.js API and Caddy on Azure; GitHub Pages serves the frontend. The live Job stability chart and all summary rankings use the scoring API. Release: main `8e76592`, Pages `47ada62`; the Pages deployment completed successfully.
 
-Next: add a clearly labelled default-scenario snapshot for API outages, implement monthly demand and market-share endpoints, then replace the remaining six static charts. Snapshot fallback, custom CI/CD, AI chat and report export are not implemented yet. Existing interactive chart styling and member colors remain the reference for new charts.
+On 18 December 2026, the source gained the monthly demand and market-share endpoints and the remaining six interactive charts. Backend and frontend integration has been verified locally; this feature update is not yet deployed. Deploy the API first, verify both new endpoints, then build and publish the frontend.
+
+Successful public-data responses cache for one day; health and errors use `no-store`. Bump `DATA_VERSION` in `web/src/api.ts` when changing the dataset or scoring rules to invalidate cached responses. Market shares always use all eight cities; selection only filters or dims the presentation. History uses a trailing 12-month mean relative to each city's exact 2019 mean, with preceding 2018 months included.
+
+Australian state boundaries are bundled from public-domain Natural Earth data; [source and attribution](web/src/charts/data/README.md).
+
+Next: add a clearly labelled default-scenario snapshot for API outages after chart acceptance. Snapshot fallback, custom CI/CD, AI chat and report export remain unimplemented.

@@ -4,9 +4,17 @@ import type { ScoresResponse } from "../../../api/src/types.ts";
 import { useAnalysis } from "../state/AnalysisContext.tsx";
 import { useScores } from "../hooks/useScores.ts";
 import StabilityScatter from "../charts/StabilityScatter.tsx";
+import DemandTrends from "../charts/DemandTrends.tsx";
+import DemandHistory from "../charts/DemandHistory.tsx";
+import MarketTreemap from "../charts/MarketTreemap.tsx";
+import CareerMatch from "../charts/CareerMatch.tsx";
+import AustraliaMap from "../charts/AustraliaMap.tsx";
+import { useChartData } from "../hooks/useChartData.ts";
+import type { ChartMember, DemandMember, MarketMember } from "../charts/shared.ts";
+import { ChartEmpty } from "../charts/ChartFrame.tsx";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { STEPS } from "../data.ts";
-import { CHARTS, ICONS } from "../assets.ts";
+import { ICONS } from "../assets.ts";
 import { Header, HelpBadge } from "./common.tsx";
 import SummaryBlock from "./SummaryBlock.tsx";
 
@@ -64,62 +72,89 @@ function StepProgress({ stepIndex, onStep }: { stepIndex: number; onStep: (index
     );
 }
 
-function ChartPanel({ step, stepIndex, scores, error }: { step: Step; stepIndex: number; scores: ScoresResponse | null; error: string }) {
-    const { members, selectedCityIds } = useAnalysis();
-    const titleRef = useRef<HTMLHeadingElement>(null);
+type ChartData = ReturnType<typeof useChartData>;
+type DataPanelProps = { step: Step; scores: ScoresResponse | null; error: string; chartData: ChartData };
 
-    // Move focus to the new title, so screen readers announce the step
+function ChartPanel({ step, stepIndex, scores, error, chartData, retryScores }: DataPanelProps & { stepIndex: number; retryScores: () => void }) {
+    const { members, selectedCityIds, toggleCity } = useAnalysis();
+    const titleRef = useRef<HTMLHeadingElement>(null);
     useEffect(() => {
         titleRef.current?.focus({ preventScroll: true });
     }, [stepIndex]);
 
-    // Keep loading, failure and chart rendering separate so each state is easy to follow.
-    let content: ReactNode;
-    if (step.id !== "job-stability") {
-        content = (
-            <>
-                {step.id !== "candidate-cities" && (
-                    <p className="demo-notice">Example chart for Nursing and ICT. Your selections update the Job stability chart.</p>
-                )}
-                <a
-                    className="chart-panel__zoom"
-                    href={CHARTS[step.chart]}
-                    target="_blank"
-                    rel="noopener"
-                    title="Open full size"
-                >
-                    <img className="chart-panel__image" src={CHARTS[step.chart]} alt={step.chartAlt} />
-                </a>
-                <p className="chart-panel__hint">Tap the chart to open it full size</p>
-            </>
-        );
-    } else if (error) {
-        content = <p className="chart-panel__error" role="alert">Unable to load scores: {error}</p>;
-    } else if (!scores) {
-        content = <p role="status">Loading scores…</p>;
-    } else {
-        // The API preserves occupation order; Context supplies the matching member identity.
-        const chartMembers = scores.members.map((member, index) => ({
-            ...member,
-            id: members[index].id,
-            name: members[index].name,
+    function renderChart(): ReactNode {
+        const resource = step.id === "candidate-cities" || step.id === "recommendation" ? chartData.cities
+            : step.id === "job-market" ? chartData.markets
+                : step.id === "demand-trends" || step.id === "job-history" ? chartData.demand : null;
+        const failure = step.id === "candidate-cities" ? resource?.error : error || resource?.error;
+        if (failure) {
+            return <div className="chart-load-error" role="alert">
+                <p>Unable to load this chart: {failure}</p>
+                <button type="button" onClick={() => {
+                    if (step.id !== "candidate-cities" && error) {
+                        retryScores();
+                    }
+                    if (resource?.error) {
+                        resource.retry();
+                    }
+                }}>Try again</button>
+            </div>;
+        }
+        if ((resource && !resource.data) || (step.id !== "candidate-cities" && !scores)) {
+            return <ChartEmpty>Loading chart data…</ChartEmpty>;
+        }
+        if (step.id === "candidate-cities") {
+            return <AustraliaMap cities={chartData.cities.data!} selectedCities={selectedCityIds} onToggleCity={toggleCity} />;
+        }
+        if (selectedCityIds.length === 0) {
+            return <ChartEmpty>Choose at least one city to compare.</ChartEmpty>;
+        }
+        if (!scores) {
+            return null;
+        }
+        const chartMembers: ChartMember[] = scores.members.map((member, index) => ({
+            ...member, id: members[index].id, name: members[index].name,
         }));
-        content = <StabilityScatter members={chartMembers} selectedCities={selectedCityIds} />;
+        switch (step.id) {
+            case "job-market": {
+                const marketMembers: MarketMember[] = chartMembers.map((member) => ({
+                    ...member, market: chartData.markets.data!.find((data) => data.occupation.code === member.occupation.code)!,
+                }));
+                return <MarketTreemap members={marketMembers} selectedCities={selectedCityIds} />;
+            }
+            case "demand-trends":
+            case "job-history": {
+                const demandMembers: DemandMember[] = chartMembers.map((member) => ({
+                    ...member, demand: chartData.demand.data!.find((data) => data.occupation.code === member.occupation.code)!,
+                }));
+                return step.id === "demand-trends"
+                    ? <DemandTrends members={demandMembers} selectedCities={selectedCityIds} />
+                    : <DemandHistory members={demandMembers} selectedCities={selectedCityIds} />;
+            }
+            case "job-stability":
+                return <StabilityScatter members={chartMembers} selectedCities={selectedCityIds} />;
+            case "career-match-1":
+                return <CareerMatch members={chartMembers} selectedCities={selectedCityIds} household={scores.household} />;
+            case "recommendation":
+                return <AustraliaMap cities={chartData.cities.data!} selectedCities={selectedCityIds} members={chartMembers} household={scores.household} />;
+            default:
+                return <ChartEmpty />;
+        }
     }
 
     return (
         <section className="card chart-panel" aria-labelledby="step-title">
             <h1 className="chart-panel__title" id="step-title" tabIndex={-1} ref={titleRef}>
                 <span className="number-badge">{stepIndex + 1}</span>
-                {step.id === "job-stability" ? "Job stability" : step.title}
+                {step.title}
                 {step.titleHelp && <HelpBadge />}
             </h1>
-            {content}
+            {renderChart()}
         </section>
     );
 }
 
-function SummaryPanel({ step, scores, error }: { step: Step; scores: ScoresResponse | null; error: string }) {
+function SummaryPanel({ step, scores, error, chartData }: DataPanelProps) {
     const bodyRef = useRef<HTMLDivElement>(null);
     const assistantRef = useRef<HTMLDivElement>(null);
 
@@ -150,7 +185,9 @@ function SummaryPanel({ step, scores, error }: { step: Step; scores: ScoresRespo
                 <div className="summary__body" ref={bodyRef}>
                     <div className="summary__content" role="region" aria-label="Summary details" tabIndex={0} key={step.id}>
                         {step.summary.map((block, index) => (
-                            <SummaryBlock block={block} scores={scores} error={error} key={index} />
+                            <SummaryBlock block={block} scores={scores} error={error} key={index}
+                                demand={chartData.demand.data} markets={chartData.markets.data}
+                                dataError={step.id === "job-market" ? chartData.markets.error : chartData.demand.error} />
                         ))}
                     </div>
 
@@ -209,7 +246,9 @@ function Footer({ stepIndex, onPrevious, onNext }: { stepIndex: number; onPrevio
 
 export default function AnalysisScreen({ stepIndex, onHome, onStep }: { stepIndex: number; onHome: () => void; onStep: (index: number) => void }) {
     // One request feeds both chart and summary; changing steps does not refetch scores.
-    const { scores, error } = useScores();
+    const { members } = useAnalysis();
+    const { scores, error, retry: retryScores } = useScores();
+    const chartData = useChartData(members.map((member) => member.occupation.code));
     const step = STEPS[stepIndex];
 
     function previous() {
@@ -226,8 +265,8 @@ export default function AnalysisScreen({ stepIndex, onHome, onStep }: { stepInde
             <main className="analysis">
                 <StepProgress stepIndex={stepIndex} onStep={onStep} />
                 <div className="analysis__layout">
-                    <ChartPanel step={step} stepIndex={stepIndex} scores={scores} error={error} />
-                    <SummaryPanel step={step} scores={scores} error={error} />
+                    <ChartPanel step={step} stepIndex={stepIndex} scores={scores} error={error} chartData={chartData} retryScores={retryScores} />
+                    <SummaryPanel step={step} scores={scores} error={error} chartData={chartData} />
                 </div>
             </main>
             <Footer stepIndex={stepIndex} onPrevious={previous} onNext={() => onStep(stepIndex + 1)} />

@@ -1,4 +1,3 @@
-import type { CHARTS } from "./assets.ts";
 import type { Occupation } from "../../api/src/types.ts";
 
 export type Member = {
@@ -31,6 +30,9 @@ export function cityName(id: string): string {
 
 export type SummaryBlock =
     | { type: "cityOverview" }
+    | { type: "marketShare" }
+    | { type: "demandTrend" }
+    | { type: "demandHistory" }
     | { type: "rankings"; metric: "current2025" | "growthPct" | "stabilityScore"; title: string; unit: string }
     | { type: "household" }
     | { type: "recommendation" };
@@ -40,8 +42,6 @@ export type Step = {
     label: string;
     title: string;
     titleHelp?: boolean;
-    chart: keyof typeof CHARTS;
-    chartAlt: string;
     chips: string[];
     highlight?: boolean;
     summary: SummaryBlock[];
@@ -55,8 +55,6 @@ export const STEPS: Step[] = [
         "id": "candidate-cities",
         "label": "Candidate cities",
         "title": "Candidate cities around Australia",
-        "chart": "candidateCities",
-        "chartAlt": "Map of Australia marking the eight candidate cities.",
         "chips": [
             "Geographic differences between cities",
             "A different map style",
@@ -71,9 +69,7 @@ export const STEPS: Step[] = [
     {
         "id": "job-market",
         "label": "Job market",
-        "title": "Job market: Nurse and ICT",
-        "chart": "jobMarket",
-        "chartAlt": "Treemaps of each city's share of nursing and ICT job demand, coloured by average growth.",
+        "title": "Job market",
         "chips": [
             "Details about this analysis",
             "A different data style",
@@ -81,57 +77,42 @@ export const STEPS: Step[] = [
         ],
         "summary": [
             {
-                "type": "rankings",
-                "metric": "current2025",
-                "title": "Monthly demand · 2025",
-                "unit": "Annual monthly average"
+                "type": "marketShare"
             }
         ]
     },
     {
         "id": "demand-trends",
         "label": "Demand trends",
-        "title": "Demand trends: ICT and Nurse Jobs Demand Trends 2015~2025",
-        "chart": "demandTrends",
-        "chartAlt": "Line charts of nursing and ICT job demand by city from 2015 to 2025.",
+        "title": "Demand trends",
         "chips": [
             "Details about this analysis",
             "Explore More"
         ],
         "summary": [
             {
-                "type": "rankings",
-                "metric": "growthPct",
-                "title": "Demand change",
-                "unit": "2025 average vs 2019 average"
+                "type": "demandTrend"
             }
         ]
     },
     {
         "id": "job-history",
         "label": "History of job market",
-        "title": "History of Job market : Nurse and ICT",
-        "chart": "jobHistory",
-        "chartAlt": "Heatmaps of the monthly demand index for nursing and ICT by city, 2019 to 2026.",
+        "title": "History of job market",
         "chips": [
             "Details about this analysis",
             "Explore More"
         ],
         "summary": [
             {
-                "type": "rankings",
-                "metric": "growthPct",
-                "title": "Demand change",
-                "unit": "2025 average vs 2019 average"
+                "type": "demandHistory"
             }
         ]
     },
     {
         "id": "job-stability",
         "label": "Job stability",
-        "title": "Job Stability : Nurse and ICT",
-        "chart": "jobStability",
-        "chartAlt": "Scatter plot of job growth against stability score for each city, for nursing and ICT.",
+        "title": "Job stability",
         "chips": [
             "Details about this analysis",
             "Explore More"
@@ -148,9 +129,7 @@ export const STEPS: Step[] = [
     {
         "id": "career-match-1",
         "label": "Career match",
-        "title": "Career match : Nurse and ICT",
-        "chart": "careerMatch1",
-        "chartAlt": "Scatter plot of nurse stability against ICT stability, sized by household weak-link score.",
+        "title": "Career match",
         "chips": [
             "Details about this analysis",
             "Explore More"
@@ -165,8 +144,6 @@ export const STEPS: Step[] = [
         "id": "recommendation",
         "label": "Final Recommendation",
         "title": "Final Recommendation",
-        "chart": "recommendation",
-        "chartAlt": "Map of Australia with a column per city showing combined job demand and score; Brisbane is highlighted.",
         "chips": [
             "Details about this analysis",
             "Explore More"

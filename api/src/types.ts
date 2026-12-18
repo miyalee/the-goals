@@ -49,3 +49,25 @@ export type ScoresResponse = {
     members: MemberScores[]; // Same order as the occupations in the query
     household: HouseholdScore[]; // Best city first
 };
+
+export type DemandPoint = {
+    cityId: string;
+    month: string; // YYYY-MM, from January 2015 through December 2025.
+    value: number;
+};
+
+export type DemandResponse = {
+    occupation: Occupation;
+    points: DemandPoint[]; // City ID, then month, in ascending order.
+};
+
+export type MarketShare = {
+    cityId: string;
+    share: number; // Percentage of all eight cities' 2015–2025 mean monthly demand.
+    growthPct: number; // Same 2025-versus-2019 change as /scores.
+};
+
+export type MarketShareResponse = {
+    occupation: Occupation;
+    cities: MarketShare[]; // City ID in ascending order; rounded shares may not sum to exactly 100.
+};
