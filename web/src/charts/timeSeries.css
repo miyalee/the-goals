@@ -23,10 +23,9 @@
 .time-series__city:disabled { color: #a9aeb8; cursor: default; }
 .time-series__note { margin: 0; color: #9198a5; font-size: 10px; line-height: 1.6; }
 .time-series--history { gap: 14px; }
-.history__panels { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 24px; align-items: start; min-width: 0; }
-.time-series--history > .time-series__note { margin-bottom: -6px; }
-.history__panel { flex: none; min-width: 0; }
-.history__viewport { display: grid; position: relative; min-width: 0; }
+.history__panels { display: grid; flex: 1; min-height: 0; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 24px; align-items: stretch; min-width: 0; }
+.history__panel { min-width: 0; min-height: 0; }
+.history__viewport { display: grid; position: relative; flex: 1; min-width: 0; min-height: 200px; }
 .history__labels { padding-right: 10px; }
 .history__city { display: flex; align-items: center; min-width: 0; color: #7b8392; font-size: 10px; transition: color 140ms; }
 .history__city.is-active { color: #252b3c; font-weight: 700; }
@@ -44,6 +43,7 @@
 @media (max-width: 900px) {
     .time-series { flex: none; max-height: none; overflow-y: visible; }
     .time-series__plot { flex: none; height: 270px; }
+    .history__viewport { flex: none; height: 240px; }
 }
 @media (prefers-reduced-motion: reduce) {
     .time-series__line, .time-series__city-swatch, .history__city { transition: none; }

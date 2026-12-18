@@ -12,7 +12,6 @@ import "./timeSeries.css";
 
 type Props = { members: DemandMember[]; selectedCities: string[] };
 type CellPosition = { row: number; year: number };
-const rowHeight = 26;
 const top = 25;
 const cellKey = (cityId: string, year: string) => `${cityId}:${year}`;
 
@@ -24,7 +23,7 @@ function DemandHistoryPanel({ member, history, index, selectedCities, maxDemand 
     maxDemand: number;
 }) {
     const rows = history.filter((row) => selectedCities.includes(row.cityId));
-    const { ref, width } = useChartSize(250);
+    const { ref, width, height } = useChartSize(250);
     const cells = useRef(new Map<string, SVGRectElement>());
     const tooltipId = useId();
     const [hovered, setHovered] = useState<string | null>(null);
@@ -32,12 +31,14 @@ function DemandHistoryPanel({ member, history, index, selectedCities, maxDemand 
     const [tabStop, setTabStop] = useState<string | null>(null);
     const labelWidth = width < 300 ? 76 : 100;
     const plotWidth = Math.max(105, width - labelWidth);
-    const plotHeight = top + rows.length * rowHeight + 8;
+    const plotHeight = Math.max(200, height);
+    const rowHeight = (plotHeight - top - 8) / Math.max(1, rows.length);
     const x = d3.scaleBand<string>().domain(HISTORY_YEARS).range([0, plotWidth]).paddingInner(0.12);
     const baseColor = memberColor(index);
-    const colour = d3.scaleLinear<string>().domain([0, maxDemand]).range([
-        d3.interpolateRgb("#ffffff", baseColor)(0.3),
-        d3.color(baseColor)!.darker(0.5).formatHex(),
+    const colour = d3.scaleLinear<string>().domain([0, maxDemand * 0.4, maxDemand]).range([
+        d3.interpolateRgb("#ffffff", baseColor)(0.15),
+        baseColor,
+        d3.color(baseColor)!.darker(1.8).formatHex(),
     ]).clamp(true);
     const firstKey = rows.length ? cellKey(rows[0].cityId, HISTORY_YEARS[0]) : null;
     const currentTabStop = rows.some((row) => row.cells.some((cell) => cellKey(row.cityId, cell.year) === tabStop)) ? tabStop : firstKey;
@@ -131,13 +132,12 @@ function DemandHistoryPanel({ member, history, index, selectedCities, maxDemand 
                     <p>{member.name} · {activeCell.year}</p>
                     {activeCell.average !== null ? <>
                         <dl><div><dt>Average monthly demand</dt><dd>{formatDemand.format(activeCell.average)}</dd></div></dl>
-                        <p>Mean of all 12 months in {activeCell.year}.</p>
                     </> : <p>All 12 months are needed to calculate this year's average.</p>}
                 </ChartTooltip>}
             </div>
             <div className="history__key" aria-label={`Average monthly demand: lighter is 0, darker is ${formatDemand.format(maxDemand)}`}>
                 <span>0</span>
-                <span className="history__gradient" style={{ background: `linear-gradient(90deg, ${colour(0)}, ${colour(maxDemand)})` }} />
+                <span className="history__gradient" style={{ background: `linear-gradient(90deg, ${colour(0)}, ${colour(maxDemand * 0.4)} 40%, ${colour(maxDemand)})` }} />
                 <span>{formatDemand.format(maxDemand)}</span>
             </div>
         </section>
@@ -156,10 +156,10 @@ export default function DemandHistory({ members, selectedCities }: Props) {
         return <ChartEmpty />;
     }
     return <div className="time-series time-series--history">
-        <p className="time-series__note">2019–2025 · Annual average monthly demand. Darker shades show higher demand.</p>
         <div className="history__panels">
             {prepared.map(({ member, history }, index) => <DemandHistoryPanel key={`${member.id}:${member.occupation.code}`}
                 member={member} history={history} index={index} selectedCities={selectedCities} maxDemand={maxDemand} />)}
         </div>
+        <p className="time-series__note">Each cell shows a year's average monthly hiring demand, from January to December. Darker shades mean higher demand.</p>
     </div>;
 }

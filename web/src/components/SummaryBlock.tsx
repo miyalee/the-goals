@@ -144,11 +144,11 @@ function DataChartExplanation({ kind }: { kind: DataSummaryKind }) {
     return <section className="summary-reading" aria-label="How to read this chart">
         <h4>How to read this chart</h4>
         {kind === "marketShare" ? <>
-            <p><strong>Area · Market share.</strong> Larger blocks represent more of this occupation's average monthly demand across all eight cities in 2015–2025. Selecting fewer cities keeps these shares unchanged.</p>
+            <p><strong>Area · Market share.</strong> Larger blocks show more demand among your selected cities in 2015–2025. Blocks expand to fill the chart; percentage labels still use all eight cities.</p>
             <p><strong>Colour · Growth.</strong> Darker blocks show a higher percentage change from the 2019 average to the 2025 average; this can still be a decline.</p>
         </> : kind === "demandTrend" ? <>
             <p><strong>Horizontal · Time.</strong> Each line follows one city from January 2015 to December 2025.</p>
-            <p><strong>Vertical · Demand.</strong> Higher lines mean more monthly hiring demand. The same scale is used for all members; grey lines show unselected cities. The ranking compares 2025 monthly averages.</p>
+            <p><strong>Vertical · Demand.</strong> Higher lines mean more monthly hiring demand. Only selected cities are shown, with the same scale across members. Each city keeps the same line colour in both panels. The ranking compares 2025 monthly averages.</p>
         </> : <>
             <p><strong>Columns · Time; rows · Cities.</strong> Each column is one year from 2019 to 2025. Each row is a city; every cell averages that year's 12 months.</p>
             <p><strong>Colour · Demand.</strong> Lighter shades mean less demand; darker shades mean more. Each member keeps their own colour, with the same demand scale across both panels. The ranking uses 2025.</p>

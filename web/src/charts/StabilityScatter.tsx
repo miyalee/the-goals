@@ -223,9 +223,9 @@ export default function StabilityScatter({ members, selectedCities }: Props) {
                         <strong className="scatter__tooltip-city">{cityName(active.city.cityId)}</strong>
                         <p className="scatter__tooltip-occupation">{active.member.occupation.title}</p>
                         <dl>
-                            <div><dt>Monthly demand · 2025</dt><dd>{formatDemand.format(active.city.current2025)}</dd></div>
                             <div><dt>Growth since 2019</dt><dd>{active.city.growthPct > 0 ? "+" : ""}{active.city.growthPct}%</dd></div>
                             <div><dt>Stability score</dt><dd>{active.city.stabilityScore}<span> / 100</span></dd></div>
+                            <div><dt>Monthly demand · 2025</dt><dd>{formatDemand.format(active.city.current2025)}</dd></div>
                         </dl>
                     </div>
                 )}

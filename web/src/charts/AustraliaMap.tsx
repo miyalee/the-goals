@@ -40,7 +40,7 @@ export default function AustraliaMap({ cities, selectedCities, members = [], hou
         return { city, x, y, score: scores.get(city.id), selected: selected.has(city.id) };
     });
     const points = recommendation ? allPoints.filter((point) => point.selected) : allPoints;
-    const eastern = allPoints.filter((point) => eastCoast.has(point.city.id)).sort((a, b) => a.y - b.y);
+    const eastern = points.filter((point) => eastCoast.has(point.city.id)).sort((a, b) => a.y - b.y);
     const labelYs = new Map<string, number>();
     let previous = 18;
     eastern.forEach((point) => {

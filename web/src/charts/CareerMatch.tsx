@@ -58,13 +58,12 @@ function PairComparison({ members, selectedCities, household }: Props) {
     const x = d3.scaleLinear().domain([0, 100]).range([margin.left, width - margin.right]);
     const y = d3.scaleLinear().domain([0, 100]).range([height - margin.bottom, margin.top]);
     const radius = d3.scaleSqrt().domain([0, 100]).range([0, width < 500 ? 19 : 25]);
-    const allPoints: PairPoint[] = careerPairs(first, second, household).map((pair) => ({
+    const allPoints: PairPoint[] = careerPairs(first, second, household).filter((pair) => selectedCities.includes(pair.cityId)).map((pair) => ({
         ...pair, x: x(pair.first.stabilityScore), y: y(pair.second.stabilityScore),
         originX: x(pair.first.stabilityScore), originY: y(pair.second.stabilityScore), radius: radius(pair.score),
     }));
 
-    // Tied coordinates stay reachable. Connectors show the true coordinate and offsets
-    // use all cities so filtering never moves the remaining points.
+    // Repack selected coincident points; connectors retain their true data coordinates.
     const coincident = d3.group(allPoints, (point) => `${point.x}:${point.y}`);
     for (const points of coincident.values()) {
         if (points.length < 2) continue;
@@ -77,7 +76,7 @@ function PairComparison({ members, selectedCities, household }: Props) {
             point.x = start + index * gap;
         });
     }
-    const points = allPoints.filter((point) => selectedCities.includes(point.cityId)).sort((a, b) => b.radius - a.radius || a.cityId.localeCompare(b.cityId));
+    const points = allPoints.sort((a, b) => b.radius - a.radius || a.cityId.localeCompare(b.cityId));
     const active = points.find((point) => point.cityId === (hovered ?? focused));
     const labels = pairLabels(points, width, height - margin.bottom);
 
@@ -132,9 +131,9 @@ function PairComparison({ members, selectedCities, household }: Props) {
                 {active && <ChartTooltip id={tooltipId} x={active.x} y={active.y} width={width} height={height} color={fitColor}>
                     <strong>{cityName(active.cityId)}</strong>
                     <dl>
+                        <div><dt>Household fit</dt><dd>{active.score.toFixed(1)} / 100</dd></div>
                         <div><dt><span className="comparison-chart__dot" style={{ background: memberColor(0) }} />{first.name} stability</dt><dd>{active.first.stabilityScore.toFixed(1)} / 100</dd></div>
                         <div><dt><span className="comparison-chart__dot" style={{ background: memberColor(1) }} />{second.name} stability</dt><dd>{active.second.stabilityScore.toFixed(1)} / 100</dd></div>
-                        <div><dt>Household fit</dt><dd>{active.score.toFixed(1)} / 100</dd></div>
                     </dl>
                     <p>Fit combines demand, growth and stability for both members. Historical scores are relative to all eight cities.</p>
                 </ChartTooltip>}

@@ -4,7 +4,7 @@ import type { CSSProperties, KeyboardEvent } from "react";
 import { ChartEmpty, ChartMemberHeading, ChartTooltip, useChartSize } from "./ChartFrame.tsx";
 import { DEMAND_MONTHS, groupDemandPoints } from "./demandTransforms.ts";
 import type { DemandMonth } from "./demandTransforms.ts";
-import { memberColor } from "./memberColors.ts";
+import { cityColor } from "./cityColors.ts";
 import { cityName, formatDemand, formatMonth } from "./shared.ts";
 import type { DemandMember } from "./shared.ts";
 import "./timeSeries.css";
@@ -27,9 +27,7 @@ function DemandTrendsPanel({ member, index, selectedCities, maximum }: {
     const [hovered, setHovered] = useState<ActivePoint | null>(null);
     const [focused, setFocused] = useState<ActivePoint | null>(null);
     const margin = { top: 18, right: 16, bottom: 35, left: 44 };
-    const base = memberColor(index);
-    const shade = d3.interpolateRgb(d3.color(base)!.darker(1.25).formatHex(), base);
-    const cityColors = new Map(series.map((city, position) => [city.cityId, shade(position / Math.max(1, series.length - 1))]));
+    const cityColors = new Map(series.map((city) => [city.cityId, cityColor(city.cityId)]));
     const x = d3.scaleUtc().domain([dates[0], dates[dates.length - 1]]).range([margin.left, width - margin.right]);
     const y = d3.scaleLinear().domain([0, maximum]).nice().range([height - margin.bottom, margin.top]);
     const path = d3.line<DemandMonth>().defined((point) => point.value !== null)
@@ -115,11 +113,11 @@ function DemandTrendsPanel({ member, index, selectedCities, maximum }: {
                         <text className="time-series__year" key={tick.getTime()} x={x(tick)} y={height - 12} textAnchor="middle">{tick.getUTCFullYear()}</text>
                     ))}
                     <text className="time-series__axis" x={margin.left} y={10}>Monthly job demand</text>
-                    {series.map((city) => (
+                    {visible.map((city) => (
                         <path key={city.cityId} d={path(city.points) ?? ""} className="time-series__line"
-                            stroke={selectedCities.includes(city.cityId) ? cityColors.get(city.cityId) : "#dce1e8"}
-                            strokeWidth={selectedCities.includes(city.cityId) ? 1.8 : 1}
-                            opacity={active && active.series.cityId !== city.cityId && selectedCities.includes(city.cityId) ? 0.28 : 1} />
+                            stroke={cityColors.get(city.cityId)}
+                            strokeWidth={1.8}
+                            opacity={active && active.series.cityId !== city.cityId ? 0.28 : 1} />
                     ))}
                     {active && (
                         <g className="time-series__active" aria-hidden="true">
@@ -130,20 +128,19 @@ function DemandTrendsPanel({ member, index, selectedCities, maximum }: {
                         </g>
                     )}
                 </svg>
-                {active && <ChartTooltip id={tooltipId} x={active.x} y={active.y} width={width} height={height} color={base}>
+                {active && <ChartTooltip id={tooltipId} x={active.x} y={active.y} width={width} height={height} color={active.color}>
                     <strong>{cityName(active.series.cityId)}</strong>
                     <p>{member.name} · {formatMonth(active.point.month)}</p>
                     <dl><div><dt>Monthly job demand</dt><dd>{formatDemand.format(active.point.value!)}</dd></div></dl>
                 </ChartTooltip>}
             </div>
             <ul className="time-series__legend" aria-label={`${member.name}: cities and line colours`}>
-                {series.map((city) => {
-                    const selected = selectedCities.includes(city.cityId);
+                {visible.map((city) => {
                     const isActive = active?.series.cityId === city.cityId;
                     return <li key={city.cityId}>
-                        <button type="button" className={`time-series__city${isActive ? " is-active" : ""}`} disabled={!selected}
-                            style={{ "--city-color": selected ? cityColors.get(city.cityId) : "#dce1e8" } as CSSProperties}
-                            aria-label={`${cityName(city.cityId)}${selected ? ": inspect monthly demand with left and right arrows" : ": not selected"}`}
+                        <button type="button" className={`time-series__city${isActive ? " is-active" : ""}`}
+                            style={{ "--city-color": cityColors.get(city.cityId) } as CSSProperties}
+                            aria-label={`${cityName(city.cityId)}: inspect monthly demand with left and right arrows`}
                             aria-describedby={isActive ? tooltipId : undefined}
                             onFocus={() => activateCity(city.cityId)} onBlur={() => setFocused(null)}
                             onPointerEnter={(event) => { if (event.pointerType !== "touch") { setHovered(lastPoint(city.cityId)); } }}
@@ -160,8 +157,8 @@ function DemandTrendsPanel({ member, index, selectedCities, maximum }: {
 }
 
 export default function DemandTrends({ members, selectedCities }: Props) {
-    // The common demand scale includes hidden cities and all members, so filtering cannot exaggerate differences.
-    const maximum = d3.max(members.flatMap((member) => member.demand.points), (point) => point.value) || 1;
+    // Fit the common vertical axis to selected cities while keeping the two members comparable.
+    const maximum = d3.max(members.flatMap((member) => member.demand.points.filter((point) => selectedCities.includes(point.cityId))), (point) => point.value) || 1;
     if (!selectedCities.length) {
         return <ChartEmpty>Choose a city to compare monthly demand.</ChartEmpty>;
     }
@@ -174,7 +171,7 @@ export default function DemandTrends({ members, selectedCities }: Props) {
                 {members.map((member, index) => <DemandTrendsPanel key={`${member.id}:${member.occupation.code}`} member={member} index={index}
                     selectedCities={selectedCities} maximum={maximum} />)}
             </div>
-            <p className="time-series__note">Monthly demand · 2015–2025 · Shared scale across members. Grey lines show unselected cities.</p>
+            <p className="time-series__note">Monthly demand · 2015–2025 · Matching colours identify the same city in both panels.</p>
         </div>
     );
 }

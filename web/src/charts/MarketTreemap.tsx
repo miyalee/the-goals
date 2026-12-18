@@ -25,8 +25,8 @@ function MemberMarket({ member, index, selectedCities, domain }: {
         d3.interpolateRgb("#ffffff", baseColor)(0.3),
         d3.color(baseColor)!.darker(0.5).formatHex(),
     ]).clamp(true);
-    const cities = member.market.cities.filter((city) => Number.isFinite(city.share) && Number.isFinite(city.growthPct) && city.share >= 0);
-    // Keep all eight cities in the tree. Filtering dims cells rather than changing their area.
+    const cities = member.market.cities.filter((city) => selectedCities.includes(city.cityId) && Number.isFinite(city.share) && Number.isFinite(city.growthPct) && city.share >= 0);
+    // Reflow selected cities to fill the plot; labels retain their original eight-city shares.
     const root = d3.hierarchy<TreeNode>({ children: cities.filter((city) => city.share > 0).map((city) => ({ city })) })
         .sum((node) => node.city?.share ?? 0)
         .sort((a, b) => (b.value ?? 0) - (a.value ?? 0) || (a.data.city?.cityId ?? "").localeCompare(b.data.city?.cityId ?? ""));
@@ -49,7 +49,6 @@ function MemberMarket({ member, index, selectedCities, domain }: {
                             const city = leaf.data.city!;
                             const cellWidth = leaf.x1 - leaf.x0;
                             const cellHeight = leaf.y1 - leaf.y0;
-                            const selected = selectedCities.includes(city.cityId);
                             const isActive = activeId === city.cityId;
                             const showName = cellWidth > 74 && cellHeight > 36;
                             const showShare = cellWidth > 52 && cellHeight > 60;
@@ -58,11 +57,11 @@ function MemberMarket({ member, index, selectedCities, domain }: {
                             const label = name.length > maxLetters ? `${name.slice(0, maxLetters - 1)}…` : name;
                             const textColor = d3.lab(color(city.growthPct)).l < 58 ? "#ffffff" : "#3b3e4a";
                             return (
-                                <g key={city.cityId} className={`market-chart__cell${selected ? "" : " is-muted"}${isActive ? " is-active" : ""}`}
+                                <g key={city.cityId} className={`market-chart__cell${isActive ? " is-active" : ""}`}
                                     transform={`translate(${leaf.x0},${leaf.y0})`}
                                     style={{ "--cell-color": color(city.growthPct), "--cell-text": textColor } as CSSProperties}
                                     tabIndex={0} role="button"
-                                    aria-label={`${name}: ${city.share.toFixed(1)}% of eight-city demand, growth ${percent(city.growthPct)}${selected ? "" : ", not selected"}`}
+                                    aria-label={`${name}: ${city.share.toFixed(1)}% of eight-city demand, growth ${percent(city.growthPct)}`}
                                     aria-describedby={isActive ? tooltipId : undefined}
                                     onPointerEnter={(event) => { if (event.pointerType !== "touch") setHovered(city.cityId); }}
                                     onPointerLeave={() => setHovered(null)}
@@ -89,7 +88,7 @@ function MemberMarket({ member, index, selectedCities, domain }: {
                             <div><dt>Share · 2015–2025</dt><dd>{active.data.city.share.toFixed(1)}%</dd></div>
                             <div><dt>Growth · 2019 → 2025</dt><dd>{percent(active.data.city.growthPct)}</dd></div>
                         </dl>
-                        <p>{selectedCities.includes(active.data.city.cityId) ? "Share of this occupation's demand across all eight cities." : "Not selected. Kept in place to preserve the eight-city comparison."}</p>
+                        <p>Share of this occupation's demand across all eight cities.</p>
                     </ChartTooltip>
                 )}
             </div>
@@ -112,7 +111,7 @@ export default function MarketTreemap({ members, selectedCities }: Props) {
             <div className="market-chart__members">
                 {members.map((member, index) => <MemberMarket key={`${member.id}:${member.occupation.code}`} member={member} index={index} selectedCities={selectedCities} domain={domain} />)}
             </div>
-            <p className="comparison-chart__note">Area = share of average monthly demand, 2015–2025. Darker = higher growth, 2019 → 2025. Dimmed cities are outside your selection.</p>
+            <p className="comparison-chart__note">Larger blocks = more demand among selected cities, 2015–2025. Percentages use all eight cities. Darker = higher growth, 2019 → 2025.</p>
         </div>
     );
 }

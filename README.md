@@ -134,7 +134,7 @@ As of 16 December 2026, the first full-stack release is live: Docker Compose run
 
 On 18 December 2026, the source gained the monthly demand and market-share endpoints and the remaining six interactive charts. Backend and frontend integration has been verified locally; this feature update is not yet deployed. Deploy the API first, verify both new endpoints, then build and publish the frontend.
 
-Successful public-data responses cache for one day; health and errors use `no-store`. Bump `DATA_VERSION` in `web/src/api.ts` when changing the dataset or scoring rules to invalidate cached responses. Market shares always use all eight cities; selection only filters or dims the presentation. History shows one average of all twelve monthly observations per year, from 2019 to 2025. Member-colour gradients share the same demand scale across both panels, and city filtering does not change that scale.
+Successful public-data responses cache for one day; health and errors use `no-store`. Bump `DATA_VERSION` in `web/src/api.ts` when changing the dataset or scoring rules to invalidate cached responses. Market-share labels always use all eight cities as the denominator; only selected cities are drawn and their rectangles reflow to fill the plot. History shows one average of all twelve monthly observations per year, from 2019 to 2025. Member-colour gradients share the same demand scale across both panels; remaining rows expand when cities are filtered. Demand-trend lines use a consistent colour per city across members and a shared axis fitted to selected demand.
 
 Australian state boundaries are bundled from public-domain Natural Earth data; [source and attribution](web/src/charts/data/README.md).
 
