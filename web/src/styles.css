@@ -584,6 +584,39 @@ p {
     line-height: 17.6px;
 }
 
+/* Shown while saved data stands in for the live API. */
+.snapshot-notice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: fit-content;
+    margin: 0 auto 0 16px;
+    padding: 3px 4px 3px 12px;
+    border-radius: 999px;
+    color: #7a4b00;
+    background: #fff4dc;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.snapshot-notice button {
+    flex: none;
+    border: 0;
+    border-radius: 999px;
+    padding: 3px 10px;
+    color: #7a4b00;
+    background: #ffe3a6;
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.setup .snapshot-notice {
+    margin: 0;
+    padding-right: 12px;
+}
+
 .step-progress__viewport {
     padding: 4px 0 5px;
     overflow-x: auto;
@@ -1345,6 +1378,18 @@ p {
     .step-progress__count {
         flex: none;
         margin-left: 12px;
+    }
+
+    .step-progress__header {
+        flex-wrap: wrap;
+    }
+
+    .step-progress .snapshot-notice {
+        order: 1;
+        justify-content: space-between;
+        width: 100%;
+        margin: 8px 0 0;
+        border-radius: 10px;
     }
 
     /* Dots only on phones, the chart title already names the step */

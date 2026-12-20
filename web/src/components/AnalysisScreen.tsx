@@ -13,12 +13,24 @@ import { useChartData } from "../hooks/useChartData.ts";
 import type { ChartMember, DemandMember, MarketMember } from "../charts/shared.ts";
 import { ChartEmpty } from "../charts/ChartFrame.tsx";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { STEPS } from "../data.ts";
+import { MEMBERS, STEPS } from "../data.ts";
+import { OFFLINE_MESSAGE, SNAPSHOT_DATE } from "../api.ts";
 import { ICONS } from "../assets.ts";
 import { Header, HelpBadge } from "./common.tsx";
 import SummaryBlock from "./SummaryBlock.tsx";
 
-function StepProgress({ stepIndex, onStep }: { stepIndex: number; onStep: (index: number) => void }) {
+function SnapshotNotice({ onRetry }: { onRetry: () => void }) {
+    const savedOn = new Date(SNAPSHOT_DATE).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
+
+    return (
+        <p className="snapshot-notice" role="status">
+            Live data is unavailable. Showing data saved on {savedOn}.
+            <button type="button" onClick={onRetry}>Try again</button>
+        </p>
+    );
+}
+
+function StepProgress({ stepIndex, onStep, notice }: { stepIndex: number; onStep: (index: number) => void; notice: ReactNode }) {
     const progress = stepIndex / (STEPS.length - 1);
     const currentRef = useRef<HTMLLIElement>(null);
 
@@ -31,6 +43,7 @@ function StepProgress({ stepIndex, onStep }: { stepIndex: number; onStep: (index
         <nav className="step-progress" aria-label="Analysis steps">
             <div className="step-progress__header">
                 <h2 className="step-progress__title">Your Members’ Shared Journey Is Ready</h2>
+                {notice}
                 <span className="step-progress__count">
                     Step {stepIndex + 1}/{STEPS.length}
                 </span>
@@ -76,7 +89,7 @@ type ChartData = ReturnType<typeof useChartData>;
 type DataPanelProps = { step: Step; scores: ScoresResponse | null; error: string; chartData: ChartData };
 
 function ChartPanel({ step, stepIndex, scores, error, chartData, retryScores }: DataPanelProps & { stepIndex: number; retryScores: () => void }) {
-    const { members, selectedCityIds, toggleCity } = useAnalysis();
+    const { members, selectedCityIds, toggleCity, setMemberOccupation } = useAnalysis();
     const titleRef = useRef<HTMLHeadingElement>(null);
     useEffect(() => {
         titleRef.current?.focus({ preventScroll: true });
@@ -98,6 +111,13 @@ function ChartPanel({ step, stepIndex, scores, error, chartData, retryScores }: 
                         resource.retry();
                     }
                 }}>Try again</button>
+                {failure === OFFLINE_MESSAGE && (
+                    <button type="button" onClick={() => {
+                        for (const member of members) {
+                            setMemberOccupation(member.id, MEMBERS[member.id].occupation);
+                        }
+                    }}>Use default occupations</button>
+                )}
             </div>;
         }
         if ((resource && !resource.data) || (step.id !== "candidate-cities" && !scores)) {
@@ -247,9 +267,18 @@ function Footer({ stepIndex, onPrevious, onNext }: { stepIndex: number; onPrevio
 export default function AnalysisScreen({ stepIndex, onHome, onStep }: { stepIndex: number; onHome: () => void; onStep: (index: number) => void }) {
     // One request feeds both chart and summary; changing steps does not refetch scores.
     const { members } = useAnalysis();
-    const { scores, error, retry: retryScores } = useScores();
+    const { scores, source: scoresSource, error, retry: retryScores } = useScores();
     const chartData = useChartData(members.map((member) => member.occupation.code));
     const step = STEPS[stepIndex];
+    const sources = [scoresSource, chartData.cities.source, chartData.demand.source, chartData.markets.source];
+    const usingSnapshot = sources.includes("snapshot");
+
+    function retryAll() {
+        retryScores();
+        chartData.cities.retry();
+        chartData.demand.retry();
+        chartData.markets.retry();
+    }
 
     function previous() {
         if (stepIndex === 0) {
@@ -263,7 +292,7 @@ export default function AnalysisScreen({ stepIndex, onHome, onStep }: { stepInde
         <>
             <Header onHome={onHome} />
             <main className="analysis">
-                <StepProgress stepIndex={stepIndex} onStep={onStep} />
+                <StepProgress stepIndex={stepIndex} onStep={onStep} notice={usingSnapshot && <SnapshotNotice onRetry={retryAll} />} />
                 <div className="analysis__layout">
                     <ChartPanel step={step} stepIndex={stepIndex} scores={scores} error={error} chartData={chartData} retryScores={retryScores} />
                     <SummaryPanel step={step} scores={scores} error={error} chartData={chartData} />

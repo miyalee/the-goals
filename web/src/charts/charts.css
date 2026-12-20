@@ -19,3 +19,4 @@
 
 .chart-load-error { margin: auto; padding: 24px; font-size: 13px; color: #8f4d5a; line-height: 1.6; }
 .chart-load-error button { margin-top: 12px; border: 1px solid #ddd2ed; border-radius: 8px; padding: 7px 12px; color: #75529c; background: #faf7ff; font: inherit; }
+.chart-load-error button + button { margin-left: 8px; }

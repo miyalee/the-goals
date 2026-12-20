@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { Member } from "../data.ts";
 import type { Occupation } from "../../../api/src/types.ts";
-import { api } from "../api.ts";
+import { api, OFFLINE_MESSAGE } from "../api.ts";
 import { useAnalysis } from "../state/AnalysisContext.tsx";
 import { useEffect, useState } from "react";
 import { CITIES, MEMBER_TAGS } from "../data.ts";
@@ -118,14 +118,16 @@ export default function SetupScreen({ onHome, onStart }: { onHome: () => void; o
     const [occupations, setOccupations] = useState<Occupation[]>([]);
     const [loadError, setLoadError] = useState("");
     const [loadingOccupations, setLoadingOccupations] = useState(true);
+    const [usingSnapshot, setUsingSnapshot] = useState(false);
     const [error, setError] = useState(""); // City-selection validation stays local.
 
     useEffect(() => {
         const controller = new AbortController();
         api.occupations(controller.signal)
-            .then((data) => {
+            .then((loaded) => {
                 if (!controller.signal.aborted) {
-                    setOccupations(data);
+                    setOccupations(loaded.data);
+                    setUsingSnapshot(loaded.source === "snapshot");
                     setLoadError("");
                 }
             })
@@ -211,6 +213,7 @@ export default function SetupScreen({ onHome, onStart }: { onHome: () => void; o
 
                 {loadingOccupations && <p role="status">Loading occupations…</p>}
                 {loadError && <p className="setup__error" role="alert">Unable to load occupations: {loadError}</p>}
+                {usingSnapshot && <p className="snapshot-notice" role="status">{OFFLINE_MESSAGE}</p>}
                 <div className="setup__actions">
                     <p className="setup__error" role="alert">
                         {error}

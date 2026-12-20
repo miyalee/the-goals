@@ -1,0 +1,14 @@
+{
+    "savedAt": "2026-12-20",
+    "dataVersion": "ivi-2026-06-v1",
+    "source": "Jobs and Skills Australia, Internet Vacancy Index",
+    "scenarios": [
+        "2H",
+        "2H,26"
+    ],
+    "scoreWindows": {
+        "current": "2025",
+        "baseline": "2019",
+        "stability": "2010-05 to 2025-12"
+    }
+}
