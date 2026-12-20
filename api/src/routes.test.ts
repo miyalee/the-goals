@@ -198,3 +198,21 @@ test("new endpoints return uncached generic errors for missing or incomplete dat
         query.mock.restore();
     }
 });
+
+// Runs last: it uses up this test client's request allowance.
+test("each visitor is limited to 300 requests per 15 minutes", async () => {
+    const first = await fetch(`${baseUrl}/api/health`);
+    assert.match(first.headers.get("ratelimit-policy") ?? "", /q=300; w=900/);
+    const remaining = Number(first.headers.get("ratelimit")?.match(/r=(\d+)/)?.[1]);
+    assert.ok(remaining < 300);
+
+    for (let i = 0; i < remaining; i++) {
+        await (await fetch(`${baseUrl}/api/health`)).text();
+    }
+
+    const blocked = await fetch(`${baseUrl}/api/health`, { headers: { Origin: "https://miyalee.github.io" } });
+    assert.equal(blocked.status, 429);
+    assert.equal(blocked.headers.get("cache-control"), "no-store");
+    assert.equal(blocked.headers.get("access-control-allow-origin"), "https://miyalee.github.io");
+    assert.deepEqual(await blocked.json(), { error: "Too many requests. Please try again in a few minutes." });
+});

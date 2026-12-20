@@ -2,7 +2,7 @@
 
 Live demo: https://miyalee.github.io/the-goals/
 
-A full-stack app for exploring and comparing Australian cities by job demand, growth, and stability. Select from 48 occupations across eight cities, compare individual and shared city rankings, and explore interactive maps, market shares, demand trends, history and career-fit charts. Built with React, TypeScript and D3, backed by a Node.js / Express / PostgreSQL API on Azure with Docker and Caddy HTTPS. The source now includes all seven data-driven analysis screens; the hosted release is tracked below.
+A full-stack app for exploring and comparing Australian cities by job demand, growth, and stability. Select from 48 occupations across eight cities, compare individual and shared city rankings, and explore interactive maps, market shares, demand trends, history and career-fit charts. Built with React, TypeScript and D3, backed by a Node.js / Express / PostgreSQL API on Azure with Docker and Caddy HTTPS. If the API is down, the default example still loads from a saved snapshot.
 
 ## Design evolution
 
@@ -40,22 +40,27 @@ Deploy the contents of `web/dist/` to any static host. Asset paths are relative.
 
 ## Deploy to GitHub Pages
 
-GitHub Pages serves the `gh-pages` branch, which holds only the built files. After committing to `main`:
+`.github/workflows/pages.yml` builds `web/` and publishes it to GitHub Pages whenever a push to `main` changes files under `web/`. It can also be run by hand from the Actions tab. The frontend tests run first, so a failing test stops the deployment. Pages uses **Settings → Pages → Source: GitHub Actions**; the `gh-pages` branch only records earlier manual releases.
+
+To roll back, revert the commit on `main`, or re-run an earlier successful "Deploy web" run.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` type-checks, tests and builds `api/` and `web/` on every push to `main` and every pull request. The API tests mock PostgreSQL, so no database is needed.
+
+## When the API is unavailable
+
+Each request times out after 8 seconds. If the API cannot be reached, times out or returns a 5xx error, the site uses API responses saved in `web/src/fallback/` and shows the date they were saved, with a Try again button. Saved data covers the default example only: Maya as Medical Practitioners and Nurses (`2H`), alone or followed by Alex as ICT Professionals (`26`). Other occupations show an error with options to retry or switch back to the default occupations. Cancelled requests and 4xx errors never use saved data.
+
+Refresh the snapshot after changing the dataset or scoring rules, with the local API running:
 
 ```sh
-# Run from the repository root; preserve the gh-pages branch history.
-npm --prefix web run build
-pages_release_dir=$(mktemp -d "${TMPDIR:-/tmp}/the-goals-pages.XXXXXX")
-git clone --single-branch --branch gh-pages https://github.com/miyalee/the-goals.git "$pages_release_dir"
-git -C "$pages_release_dir" rm -r --ignore-unmatch .
-cp -R web/dist/. "$pages_release_dir/"
-touch "$pages_release_dir/.nojekyll"
-git -C "$pages_release_dir" add -A
-git -C "$pages_release_dir" commit -m "Deploy web"
-git -C "$pages_release_dir" push origin gh-pages
+cd web
+node scripts/save-fallback.mjs
+npm test
 ```
 
-Run each step only after the previous step succeeds. GitHub Pages automatically publishes the pushed build; pushing source code to main does not currently build or deploy the frontend. Remove the temporary release directory when finished.
+`npm test` checks that the saved files are complete and match `DATA_VERSION` in `web/src/api.ts`.
 
 ## Project structure
 
@@ -63,6 +68,7 @@ Run each step only after the previous step succeeds. GitHub Pages automatically 
 the-goals/
 ├── web/                    # React frontend
 │   ├── index.html
+│   ├── scripts/            # save-fallback.mjs: saves the offline snapshot
 │   ├── src/
 │   │   ├── App.tsx          # State and hash routes
 │   │   ├── components/      # Typed setup, analysis, summaries and shared UI
@@ -71,12 +77,14 @@ the-goals/
 │   │   ├── state/          # AnalysisProvider and useAnalysis
 │   │   ├── hooks/          # Cancellable score requests
 │   │   ├── charts/         # Shared D3/SVG maps, time series and comparison charts
+│   │   ├── fallback/       # Saved API responses for the default example
 │   │   └── styles.css
 │   └── assets/             # Static chart images, icons and avatars
-├── api/                    # Node.js + TypeScript backend in progress
+├── api/                    # Node.js + TypeScript backend
 │   ├── src/                # API routes, scoring, database pool and shared types
 │   ├── db/                 # PostgreSQL schema and CSV import scripts
 │   └── data/               # Job demand dataset
+├── .github/workflows/      # CI checks and GitHub Pages deployment
 ├── compose.yml             # PostgreSQL, API and Caddy; server profile for deployment
 ├── .env.example            # Configuration template; .env stays local
 └── docs/                   # Local learning notes and design references (ignored)
@@ -112,9 +120,15 @@ The local API exposes these GET endpoints on `http://localhost:8080`:
 | `/api/demand?occupation=2H` | 132 monthly observations per city, January 2015–December 2025 |
 | `/api/market-share?occupation=2H` | Eight-city demand shares for 2015–2025 and growth from 2019 to 2025 |
 
+Each visitor IP may make 300 requests per 15 minutes; after that the API returns `429`. Caddy is the only proxy in front of the API, so Express trusts one proxy hop to read the visitor's IP from `X-Forwarded-For`.
+
 Initialize an empty database from the repository root using `docker compose exec db psql -U goals -d goals -f /db/schema.sql`, then `docker compose exec db psql -U goals -d goals -f /db/import.sql`. These scripts import the included 74,496-row dataset; reruns skip existing primary keys rather than updating values.
 
-Run `npm test` in `api/` for scoring tests. Scores are normalized across all eight cities, and household rankings use the weaker member score. The frontend now loads occupations and scores from this local API. The original production API is deployed; the new demand/share endpoints must be deployed before publishing this frontend version. Run `npm test` in `web/` with Node.js 24+ to verify ranking and summary logic.
+Run `npm test` in `api/` for scoring tests. Scores are normalized across all eight cities, and household rankings use the weaker member score. The frontend now loads occupations and scores from this local API. Run `npm test` in `web/` with Node.js 24+ to verify ranking and summary logic.
+
+## Container health
+
+The `api` service has a Docker health check that requests `/api/health` from inside the container every 30 seconds. `docker compose --profile server ps` shows `healthy` or `unhealthy`. The check does not restart the container; `restart: unless-stopped` only restarts it when the process exits.
 
 ## Container logs
 
@@ -130,12 +144,10 @@ This can briefly interrupt API access while containers are replaced. Named datab
 
 ## Current milestone and next work
 
-As of 16 December 2026, the first full-stack release is live: Docker Compose runs PostgreSQL, the Node.js API and Caddy on Azure; GitHub Pages serves the frontend. The live Job stability chart and all summary rankings use the scoring API. Release: main `8e76592`, Pages `47ada62`; the Pages deployment completed successfully.
-
-On 18 December 2026, the source gained the monthly demand and market-share endpoints and the remaining six interactive charts. Backend and frontend integration has been verified locally; this feature update is not yet deployed. Deploy the API first, verify both new endpoints, then build and publish the frontend.
+As of 20 December 2026, the API serves all six endpoints and the site shows all seven interactive charts. Docker Compose runs PostgreSQL, the Node.js API and Caddy on Azure; GitHub Pages serves the frontend, built by GitHub Actions. The API is deployed by hand on the server: `git pull --ff-only origin main`, then `docker compose --profile server up -d --build api`.
 
 Successful public-data responses cache for one day; health and errors use `no-store`. Bump `DATA_VERSION` in `web/src/api.ts` when changing the dataset or scoring rules to invalidate cached responses. Market-share labels always use all eight cities as the denominator; only selected cities are drawn and their rectangles reflow to fill the plot. History shows one average of all twelve monthly observations per year, from 2019 to 2025. Member-colour gradients share the same demand scale across both panels; remaining rows expand when cities are filtered. Demand-trend lines use a consistent colour per city across members and a shared axis fitted to selected demand.
 
 Australian state boundaries are bundled from public-domain Natural Earth data; [source and attribution](web/src/charts/data/README.md).
 
-Next: add a clearly labelled default-scenario snapshot for API outages after chart acceptance. Snapshot fallback, custom CI/CD, AI chat and report export remain unimplemented.
+The prompt chips, AI assistant and report export are still visual only. Automatic API deployment is not set up, because the server only accepts SSH from a fixed address.

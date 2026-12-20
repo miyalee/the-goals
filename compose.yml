@@ -43,6 +43,14 @@ services:
         depends_on:
             db:
                 condition: service_healthy
+        healthcheck:
+            # Ask the API itself from inside the container; busybox wget ships with the Alpine image.
+            # This shows healthy/unhealthy in docker compose ps; it does not restart the container.
+            test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/health"]
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 10s
         # No published API port: Caddy reaches api:8080 over the internal network.
         logging: *default-logging
         restart: unless-stopped
