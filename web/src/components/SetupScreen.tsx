@@ -3,7 +3,7 @@ import type { Member } from "../data.ts";
 import type { Occupation } from "../../../api/src/types.ts";
 import { api, OFFLINE_MESSAGE } from "../api.ts";
 import { useAnalysis } from "../state/AnalysisContext.tsx";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CITIES } from "../data.ts";
 import { ICONS } from "../assets.ts";
 import { Avatar, Header, Notice, useNotice } from "./common.tsx";
@@ -17,6 +17,61 @@ function SectionTitle({ number, children }: { number: number; children: ReactNod
     );
 }
 
+const NAME_MAX_LENGTH = 10; // Characters
+
+// Click the name to edit it; Enter or leaving the field saves, Escape cancels, an empty name is ignored.
+function MemberName({ member }: { member: Member }) {
+    const { setMemberName } = useAnalysis();
+    const [draft, setDraft] = useState<string | null>(null);
+    const cancelled = useRef(false); // Escape removes the field, which can still fire a blur
+
+    function startEditing() {
+        cancelled.current = false;
+        setDraft(member.name);
+    }
+
+    function save() {
+        if (cancelled.current) {
+            return;
+        }
+
+        const name = draft?.trim();
+        if (name) {
+            setMemberName(member.id, name);
+        }
+
+        setDraft(null);
+    }
+
+    if (draft === null) {
+        return (
+            <button className="member-card__name" type="button" onClick={startEditing} title="Edit name">
+                {member.name}
+            </button>
+        );
+    }
+
+    return (
+        <input
+            className="member-card__name member-card__name-input"
+            value={draft}
+            maxLength={NAME_MAX_LENGTH}
+            autoFocus
+            aria-label={`Name for ${member.name}`}
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={save}
+            onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                    save();
+                } else if (event.key === "Escape") {
+                    cancelled.current = true;
+                    setDraft(null);
+                }
+            }}
+        />
+    );
+}
+
 function MemberCard({ member, occupations, loadingOccupations, onOccupationChange, onRemove }: { member: Member; occupations: Occupation[]; loadingOccupations: boolean; onOccupationChange: (code: string) => void; onRemove: () => void }) {
     return (
         <section className="member-card" aria-label={member.name}>
@@ -24,7 +79,7 @@ function MemberCard({ member, occupations, loadingOccupations, onOccupationChang
                 <Avatar memberId={member.id} size={46} />
                 <div className="member-card__text">
                     <div className="member-card__name-row">
-                        <h3 className="member-card__name">{member.name}</h3>
+                        <h3 className="member-card__heading"><MemberName member={member} /></h3>
                         {member.isYou && <span className="member-card__you">You</span>}
                     </div>
                 </div>

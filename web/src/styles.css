@@ -238,6 +238,7 @@ p {
 }
 
 .user-chip__name {
+    max-width: 110px;
     font-size: 15px;
     font-weight: 600;
     line-height: 17.6px;
@@ -326,11 +327,40 @@ p {
     gap: 7px;
 }
 
+.member-card__heading {
+    margin: 0;
+    font: inherit;
+}
+
 .member-card__name {
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    color: inherit;
+    background: none;
+    font-family: inherit;
     font-size: 18px;
     font-weight: 600;
     line-height: 25.6px;
     letter-spacing: -0.3px;
+    cursor: text;
+}
+
+button.member-card__name:hover {
+    text-decoration: underline dotted #b9a8e6;
+    text-underline-offset: 4px;
+}
+
+.member-card__name-input {
+    width: 11ch;
+    padding: 0 6px;
+    border: 1px solid #c9bdea;
+    background: #ffffff;
+    outline: none;
+}
+
+.member-card__name-input:focus {
+    border-color: var(--purple);
 }
 
 .member-card__you {

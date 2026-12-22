@@ -2,12 +2,15 @@ import { useEffect, useState } from "react";
 import TruncatedText from "./TruncatedText.tsx";
 import type { Member } from "../data.ts";
 import { AVATARS, ICONS } from "../assets.ts";
+import { useAnalysis } from "../state/AnalysisContext.tsx";
 
 export function Avatar({ memberId, size }: { memberId: Member["id"]; size: number }) {
     return <img className={`avatar avatar--${size}`} src={AVATARS[memberId]} alt="" />;
 }
 
 export function Header({ onHome }: { onHome: () => void }) {
+    const { members } = useAnalysis();
+
     return (
         <header className="app-header">
             <div className="app-header__inner">
@@ -20,7 +23,7 @@ export function Header({ onHome }: { onHome: () => void }) {
 
                 <div className="user-chip">
                     <Avatar memberId="maya" size={29} />
-                    <span className="user-chip__name">Maya</span>
+                    <TruncatedText className="user-chip__name" text={members[0].name} />
                 </div>
             </div>
         </header>

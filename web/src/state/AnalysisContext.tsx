@@ -10,6 +10,7 @@ type AnalysisState = {
     addMember: () => void;
     removeMember: (id: Member["id"]) => void;
     setMemberOccupation: (id: Member["id"], occupation: Occupation) => void;
+    setMemberName: (id: Member["id"], name: string) => void;
     toggleCity: (id: string) => void;
     toggleAllCities: () => void;
 };
@@ -49,6 +50,10 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
             : member));
     }, []);
 
+    const setMemberName = useCallback((id: Member["id"], name: string) => {
+        setMembers((current) => current.map((member) => member.id === id ? { ...member, name } : member));
+    }, []);
+
     const toggleCity = useCallback((id: string) => {
         if (!allCityIds.includes(id)) {
             return;
@@ -64,8 +69,8 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
 
     const value = useMemo(() => ({
         members, selectedCityIds, addMember, removeMember,
-        setMemberOccupation, toggleCity, toggleAllCities,
-    }), [members, selectedCityIds, addMember, removeMember, setMemberOccupation, toggleCity, toggleAllCities]);
+        setMemberOccupation, setMemberName, toggleCity, toggleAllCities,
+    }), [members, selectedCityIds, addMember, removeMember, setMemberOccupation, setMemberName, toggleCity, toggleAllCities]);
 
     return <AnalysisContext.Provider value={value}>{children}</AnalysisContext.Provider>;
 }
