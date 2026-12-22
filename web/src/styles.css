@@ -1185,18 +1185,8 @@ p {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 10px;
-    background: var(--summary-bg); /* Square card-coloured layer, so scrolled text never shows at the corners */
-}
-
-/* The rounded lavender panel drawn on top of that layer, behind the chips and input. */
-.assistant::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: #f3eefd;
-    border-radius: 14px;
+    padding-top: 10px;
+    background: var(--summary-bg); /* Same colour as the card, so scrolled text hides behind it */
 }
 
 .assistant__chips {
