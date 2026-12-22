@@ -16,7 +16,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { MEMBERS, STEPS } from "../data.ts";
 import { OFFLINE_MESSAGE, SNAPSHOT_DATE } from "../api.ts";
 import { ICONS } from "../assets.ts";
-import { Header, HelpBadge } from "./common.tsx";
+import { Header, HelpBadge, Notice, useNotice } from "./common.tsx";
 import SummaryBlock from "./SummaryBlock.tsx";
 
 function SnapshotNotice({ onRetry }: { onRetry: () => void }) {
@@ -42,7 +42,6 @@ function StepProgress({ stepIndex, onStep, notice }: { stepIndex: number; onStep
     return (
         <nav className="step-progress" aria-label="Analysis steps">
             <div className="step-progress__header">
-                <h2 className="step-progress__title">Your Members’ Shared Journey Is Ready</h2>
                 {notice}
                 <span className="step-progress__count">
                     Step {stepIndex + 1}/{STEPS.length}
@@ -177,6 +176,8 @@ function ChartPanel({ step, stepIndex, scores, error, chartData, retryScores }: 
 function SummaryPanel({ step, scores, error, chartData }: DataPanelProps) {
     const bodyRef = useRef<HTMLDivElement>(null);
     const assistantRef = useRef<HTMLDivElement>(null);
+    const [notice, showNotice] = useNotice();
+    const comingSoon = () => showNotice("The AI assistant is still in development.");
 
     useLayoutEffect(() => {
         const body = bodyRef.current;
@@ -214,14 +215,13 @@ function SummaryPanel({ step, scores, error, chartData }: DataPanelProps) {
                     <div className="assistant" ref={assistantRef}>
                         <div className="assistant__chips">
                             {step.chips.map((chip) => (
-                                <button className="prompt-chip" type="button" key={chip}>
+                                <button className="prompt-chip" type="button" key={chip} onClick={comingSoon}>
                                     {chip}
                                 </button>
                             ))}
                         </div>
 
-                        {/* The AI assistant is a visual demo, so the form does nothing yet */}
-                        <form className="assistant__form" onSubmit={(event) => event.preventDefault()}>
+                        <form className="assistant__form" onSubmit={(event) => { event.preventDefault(); comingSoon(); }}>
                             <img className="assistant__sparkle" src={ICONS.sparkle} alt="" />
                             <input
                                 className="assistant__input"
@@ -236,6 +236,7 @@ function SummaryPanel({ step, scores, error, chartData }: DataPanelProps) {
                     </div>
                 </div>
             </aside>
+            {notice && <Notice text={notice} />}
         </div>
     );
 }

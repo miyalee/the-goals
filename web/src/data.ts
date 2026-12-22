@@ -14,14 +14,14 @@ export const MEMBERS: Record<Member["id"], Member> = {
 
 // prettier-ignore
 export const CITIES = [
-    { id: "brisbane", name: "Brisbane" },
-    { id: "sydney", name: "Sydney" },
-    { id: "melbourne", name: "Melbourne" },
-    { id: "perth", name: "Perth" },
-    { id: "adelaide", name: "Adelaide" },
-    { id: "gold-coast", name: "Gold Coast" },
-    { id: "canberra", name: "Canberra & ACT" },
-    { id: "newcastle", name: "Newcastle & Hunter" },
+    { id: "brisbane", name: "Brisbane", about: "Queensland's river capital. Subtropical, with hot humid summers and mild dry winters; a relaxed, outdoor lifestyle." },
+    { id: "sydney", name: "Sydney", about: "Australia's largest city, built around its harbour and beaches. Temperate and sunny, but the most expensive place to live." },
+    { id: "melbourne", name: "Melbourne", about: "Victoria's capital on Port Phillip Bay. Changeable weather with cool winters; known for arts, food, coffee and sport." },
+    { id: "perth", name: "Perth", about: "Western Australia's capital on the Swan River, far from the east coast. Mediterranean climate with hot, dry summers and long beaches." },
+    { id: "adelaide", name: "Adelaide", about: "South Australia's compact capital between the hills and the gulf. Hot, dry summers, mild winters and nearby wine regions." },
+    { id: "gold-coast", name: "Gold Coast", about: "Queensland coastal city south of Brisbane. Sunny and subtropical all year, with surf beaches and a holiday feel." },
+    { id: "canberra", name: "Canberra & ACT", about: "The planned national capital, inland and green. Four clear seasons with frosty winters; quiet and government-centred." },
+    { id: "newcastle", name: "Newcastle & Hunter", about: "Harbour city two hours north of Sydney, next to the Hunter Valley. Mild coastal climate, beaches and lower living costs." },
 ];
 
 export function cityName(id: string): string {
@@ -33,7 +33,7 @@ export type SummaryBlock =
     | { type: "marketShare" }
     | { type: "demandTrend" }
     | { type: "demandHistory" }
-    | { type: "rankings"; metric: "current2025" | "growthPct" | "stabilityScore"; title: string; unit: string }
+    | { type: "rankings"; metric: "current2025" | "growthPct" | "stabilityScore"; title: string }
     | { type: "household" }
     | { type: "recommendation" };
 
@@ -48,7 +48,6 @@ export type Step = {
 };
 
 
-export const MEMBER_TAGS = ["#Information","#Information","#Information","#Information"];
 
 export const STEPS: Step[] = [
     {
@@ -56,8 +55,7 @@ export const STEPS: Step[] = [
         "label": "Candidate cities",
         "title": "Candidate cities around Australia",
         "chips": [
-            "Geographic differences between cities",
-            "A different map style",
+            "Compare city lifestyles",
             "Explore More"
         ],
         "summary": [
@@ -72,7 +70,6 @@ export const STEPS: Step[] = [
         "title": "Job market",
         "chips": [
             "Details about this analysis",
-            "A different data style",
             "Explore More"
         ],
         "summary": [
@@ -121,8 +118,7 @@ export const STEPS: Step[] = [
             {
                 "type": "rankings",
                 "metric": "stabilityScore",
-                "title": "Stability ranking",
-                "unit": "Score / 100"
+                "title": "Stability ranking"
             }
         ]
     },

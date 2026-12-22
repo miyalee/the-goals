@@ -267,12 +267,6 @@ p {
     letter-spacing: -0.8px;
 }
 
-.setup__subtitle {
-    color: #8a77b6;
-    font-size: 15px;
-    font-weight: 500;
-    line-height: 20.8px;
-}
 
 .setup__sections {
     display: flex;
@@ -345,20 +339,7 @@ p {
     line-height: 17.6px;
 }
 
-.member-card__tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
 
-.member-tag {
-    padding: 4px 6px;
-    background: #fbf8ff;
-    border: 1px solid #e3d9f8;
-    border-radius: 8px;
-    font-size: 10.3px;
-    line-height: 17.6px;
-}
 
 .member-card__remove {
     align-self: flex-start;
@@ -422,13 +403,7 @@ p {
     background: #f7f2ff;
 }
 
-.add-member-card.is-full {
-    cursor: not-allowed;
-}
 
-.add-member-card.is-full:hover {
-    background: #fcfaff;
-}
 
 .add-member-card__icon {
     display: grid;
@@ -570,15 +545,9 @@ p {
     justify-content: space-between;
 }
 
-.step-progress__title {
-    color: var(--purple-title);
-    font-size: 16px;
-    font-weight: 650;
-    line-height: 19.2px;
-    letter-spacing: -0.3px;
-}
 
 .step-progress__count {
+    margin-left: auto;
     color: #3f3165;
     font-size: 13px;
     line-height: 17.6px;
@@ -590,7 +559,7 @@ p {
     align-items: center;
     gap: 10px;
     width: fit-content;
-    margin: 0 auto 0 16px;
+    margin: 0;
     padding: 3px 4px 3px 12px;
     border-radius: 999px;
     color: #7a4b00;
@@ -793,6 +762,7 @@ p {
 }
 
 .summary {
+    --summary-bg: #ffffff;
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -803,7 +773,7 @@ p {
     overflow: hidden;
 }
 
-/* The controls float above the full-height scroll area on a transparent layer. */
+/* The assistant floats above the bottom of the full-height scroll area. */
 .summary__body {
     position: relative;
     flex: 1;
@@ -829,6 +799,7 @@ p {
 }
 
 .summary--highlight {
+    --summary-bg: #e8deff;
     background: #e8deff;
     border-color: #c2aef0;
 }
@@ -837,10 +808,15 @@ p {
     flex: none;
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 22px;
+    gap: 7px;
+    font-size: 18px;
     font-weight: 650;
     line-height: 23px;
+}
+
+.summary__title img {
+    width: 19px;
+    height: 19px;
 }
 
 .summary__group {
@@ -1114,6 +1090,24 @@ p {
     margin-top: 12px;
 }
 
+/* One line per selected city: name bubble, then a short description. */
+.city-notes {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    color: #555a69;
+    font-size: 12px;
+    line-height: 19px;
+}
+
+.city-notes .city-tag {
+    display: inline-block;
+    margin-right: 6px;
+}
+
 .city-tag {
     padding: 0 9px;
     background: #e5dbff;
@@ -1188,16 +1182,21 @@ p {
     position: absolute;
     inset: auto 0 0;
     z-index: 1;
-    background: transparent;
-    pointer-events: none;
     display: flex;
     flex-direction: column;
     gap: 10px;
+    padding: 10px;
+    background: var(--summary-bg); /* Square card-coloured layer, so scrolled text never shows at the corners */
 }
 
-.assistant__form,
-.assistant .prompt-chip {
-    pointer-events: auto;
+/* The rounded lavender panel drawn on top of that layer, behind the chips and input. */
+.assistant::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: #f3eefd;
+    border-radius: 14px;
 }
 
 .assistant__chips {
@@ -1371,13 +1370,8 @@ p {
         padding: 16px 12px 24px;
     }
 
-    .step-progress__title {
-        font-size: 14px;
-    }
-
     .step-progress__count {
         flex: none;
-        margin-left: 12px;
     }
 
     .step-progress__header {
@@ -1640,9 +1634,6 @@ p {
 
 /* Live rankings use the same ordered member palette as the chart. */
 .live-summary { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-.live-summary__heading { display: flex; flex-direction: column; gap: 4px; }
-.live-summary__heading h3 { margin: 0; color: #414555; font-size: 14px; font-weight: 650; }
-.live-summary__heading > span { font-size: 10px; color: #969aaa; }
 .live-rankings { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 8px; }
 .live-rankings__member { border-radius: 11px; padding: 9px; background: color-mix(in srgb, var(--member-color) 8%, white); }
 .live-rankings__identity { display: flex; align-items: center; gap: 7px; font-size: 13px; }
@@ -1720,3 +1711,20 @@ p {
 
 .live-rankings__member, .live-rankings__list li { min-width: 0; }
 .live-rankings__list { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+
+/* Brief "still in development" message near the bottom of the screen. */
+.notice {
+    position: fixed;
+    left: 50%;
+    bottom: 96px;
+    z-index: 20;
+    max-width: calc(100vw - 32px);
+    padding: 10px 16px;
+    border-radius: 999px;
+    color: #ffffff;
+    background: #2f2545;
+    box-shadow: 0 6px 20px rgba(47, 37, 69, 0.25);
+    font-size: 13px;
+    line-height: 18px;
+    transform: translateX(-50%);
+}

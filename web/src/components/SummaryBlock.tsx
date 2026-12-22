@@ -17,10 +17,14 @@ function CityOverview() {
     return (
         <div className="summary__group">
             <p className="bullets__lead">You've selected {selectedCityIds.length === CITIES.length ? "all " : ""}<strong>{selectedCityIds.length} candidate {selectedCityIds.length === 1 ? "city" : "cities"}</strong>.</p>
-            <div className="city-tags">
-                {selectedCityIds.map((id) => <span className="city-tag" key={id}>{cityName(id)}</span>)}
-            </div>
-            <p className="summary-insight">Compare demand, growth and stability for your selected occupations.</p>
+            <ul className="city-notes">
+                {CITIES.filter((city) => selectedCityIds.includes(city.id)).map((city) => (
+                    <li key={city.id}>
+                        <span className="city-tag">{city.name}</span>
+                        {city.about}
+                    </li>
+                ))}
+            </ul>
         </div>
     );
 }
@@ -35,10 +39,6 @@ function Rankings({ block, scores }: { block: Extract<Block, { type: "rankings" 
     }));
     return (
         <div className="live-summary">
-            <div className="live-summary__heading">
-                <h3>{block.title}</h3>
-                <span>{block.unit}</span>
-            </div>
             <div className="live-rankings">
                 {views.map(({ member, index, cities }) => (
                     <section className="live-rankings__member" style={{ "--member-color": memberColor(index) } as CSSProperties} key={member.id} aria-label={member.name + " " + block.title}>
@@ -91,10 +91,6 @@ function Household({ scores, recommendation }: { scores: ScoresResponse; recomme
     const medals = [ICONS.medalFirst, ICONS.medalSecond, ICONS.medalThird];
     return (
         <div className="live-summary">
-            <div className="live-summary__heading">
-                <h3>{recommendation ? "Your shortlist" : members.length === 1 ? "City fit" : "Shared city fit"}</h3>
-                <span>{selectedCityIds.length} selected {selectedCityIds.length === 1 ? "city" : "cities"}</span>
-            </div>
             {recommendation && (
                 <div className="recommendation-lead">
                     <span>{leaders.length > 1 ? "Joint leaders" : members.length > 1 ? "Best shared fit" : "Best fit"}</span>
@@ -130,7 +126,9 @@ function Household({ scores, recommendation }: { scores: ScoresResponse; recomme
                         </div>
                     ) : null;
                 })}
-                <p>{members.length === 1 ? "City fit uses your combined demand, growth and stability score." : "Shared fit uses the lower member score, so both careers count."}</p>
+                {!recommendation && (
+                    <p>{members.length === 1 ? "City fit uses your combined demand, growth and stability score." : "Shared fit uses the lower member score, so both careers count."}</p>
+                )}
             </div>
         </div>
     );
@@ -140,10 +138,11 @@ type DataSummaryKind = "marketShare" | "demandTrend" | "demandHistory";
 type DataSummaryProps = { demand?: DemandResponse[] | null; markets?: MarketShareResponse[] | null };
 type SummaryRank = { cityId: string; label: string };
 
-const dataSummaryHeadings: Record<DataSummaryKind, { title: string; unit: string }> = {
-    marketShare: { title: "City market share", unit: "2015–2025 · Share of all eight cities" },
-    demandTrend: { title: "Monthly demand · 2025", unit: "Annual monthly average" },
-    demandHistory: { title: "Annual demand · 2025", unit: "Average monthly hiring demand" },
+// Used to label each member's ranking for screen readers.
+const dataSummaryTitles: Record<DataSummaryKind, string> = {
+    marketShare: "City market share",
+    demandTrend: "Monthly demand · 2025",
+    demandHistory: "Annual demand · 2025",
 };
 
 function DataChartExplanation({ kind }: { kind: DataSummaryKind }) {
@@ -165,7 +164,7 @@ function DataChartExplanation({ kind }: { kind: DataSummaryKind }) {
 
 function DataRankings({ kind, demand, markets }: DataSummaryProps & { kind: DataSummaryKind }) {
     const { members, selectedCityIds } = useAnalysis();
-    const heading = dataSummaryHeadings[kind];
+    const title = dataSummaryTitles[kind];
     const views = members.map((member, index) => {
         // Requests may be deduplicated or reordered; members sharing an occupation reuse its response.
         const monthly = demand?.find((response) => response.occupation.code === member.occupation.code);
@@ -188,10 +187,9 @@ function DataRankings({ kind, demand, markets }: DataSummaryProps & { kind: Data
         return { member, index, cities, insight };
     });
     return <div className="live-summary">
-        <div className="live-summary__heading"><h3>{heading.title}</h3><span>{heading.unit}</span></div>
         <div className="live-rankings">
             {views.map(({ member, index, cities }) => <section className="live-rankings__member" key={member.id}
-                style={{ "--member-color": memberColor(index) } as CSSProperties} aria-label={`${member.name} ${heading.title}`}>
+                style={{ "--member-color": memberColor(index) } as CSSProperties} aria-label={`${member.name} ${title}`}>
                 <div className="live-rankings__identity">
                     <Avatar memberId={member.id} size={23} /><strong>{member.name}</strong><span className="live-rankings__dot" />
                 </div>

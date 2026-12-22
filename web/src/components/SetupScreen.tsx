@@ -4,9 +4,9 @@ import type { Occupation } from "../../../api/src/types.ts";
 import { api, OFFLINE_MESSAGE } from "../api.ts";
 import { useAnalysis } from "../state/AnalysisContext.tsx";
 import { useEffect, useState } from "react";
-import { CITIES, MEMBER_TAGS } from "../data.ts";
+import { CITIES } from "../data.ts";
 import { ICONS } from "../assets.ts";
-import { Avatar, Header } from "./common.tsx";
+import { Avatar, Header, Notice, useNotice } from "./common.tsx";
 
 function SectionTitle({ number, children }: { number: number; children: ReactNode }) {
     return (
@@ -17,10 +17,7 @@ function SectionTitle({ number, children }: { number: number; children: ReactNod
     );
 }
 
-function MemberCard({ member, hasPartner, occupations, loadingOccupations, onOccupationChange, onRemove }: { member: Member; hasPartner: boolean; occupations: Occupation[]; loadingOccupations: boolean; onOccupationChange: (code: string) => void; onRemove: () => void }) {
-    const tagCount = member.isYou && !hasPartner ? 4 : 2;
-    const tags = MEMBER_TAGS.slice(0, tagCount);
-
+function MemberCard({ member, occupations, loadingOccupations, onOccupationChange, onRemove }: { member: Member; occupations: Occupation[]; loadingOccupations: boolean; onOccupationChange: (code: string) => void; onRemove: () => void }) {
     return (
         <section className="member-card" aria-label={member.name}>
             <div className="member-card__identity">
@@ -29,13 +26,6 @@ function MemberCard({ member, hasPartner, occupations, loadingOccupations, onOcc
                     <div className="member-card__name-row">
                         <h3 className="member-card__name">{member.name}</h3>
                         {member.isYou && <span className="member-card__you">You</span>}
-                    </div>
-                    <div className="member-card__tags">
-                        {tags.map((tag, index) => (
-                            <span className="member-tag" key={index}>
-                                {tag}
-                            </span>
-                        ))}
                     </div>
                 </div>
                 {!member.isYou && (
@@ -75,15 +65,9 @@ function MemberCard({ member, hasPartner, occupations, loadingOccupations, onOcc
     );
 }
 
-function AddMemberCard({ isFull, onAdd }: { isFull: boolean; onAdd: () => void }) {
+function AddMemberCard({ onAdd }: { onAdd: () => void }) {
     return (
-        <button
-            className={`add-member-card ${isFull ? "is-full" : ""}`}
-            type="button"
-            onClick={onAdd}
-            aria-disabled={isFull || undefined}
-            title={isFull ? "This demo supports up to two members" : undefined}
-        >
+        <button className="add-member-card" type="button" onClick={onAdd}>
             <span className="add-member-card__icon">
                 <img src={ICONS.plus} alt="" />
             </span>
@@ -120,6 +104,7 @@ export default function SetupScreen({ onHome, onStart }: { onHome: () => void; o
     const [loadingOccupations, setLoadingOccupations] = useState(true);
     const [usingSnapshot, setUsingSnapshot] = useState(false);
     const [error, setError] = useState(""); // City-selection validation stays local.
+    const [notice, showNotice] = useNotice();
 
     useEffect(() => {
         const controller = new AbortController();
@@ -154,6 +139,14 @@ export default function SetupScreen({ onHome, onStart }: { onHome: () => void; o
     const allSelected = selectedCityIds.length === CITIES.length;
     const isFull = members.length === 2;
 
+    function addMemberOrNotify() {
+        if (isFull) {
+            showNotice("Adding more than two members is still in development.");
+        } else {
+            addMember();
+        }
+    }
+
     function start() {
         if (selectedCityIds.length === 0) {
             setError("Choose at least one city to begin.");
@@ -167,8 +160,7 @@ export default function SetupScreen({ onHome, onStart }: { onHome: () => void; o
             <Header onHome={onHome} />
             <main className="setup">
                 <div className="setup__heading">
-                    <h1 className="setup__title">Find the Place That Fits You Both</h1>
-                    <p className="setup__subtitle">The best way to navigate your Next chapter, Together</p>
+                    <h1 className="setup__title">Turn Your Goals Into the Right City</h1>
                 </div>
 
                 <div className="setup__sections">
@@ -179,14 +171,13 @@ export default function SetupScreen({ onHome, onStart }: { onHome: () => void; o
                                 <MemberCard
                                     key={member.id}
                                     member={member}
-                                    hasPartner={members.length > 1}
                                     occupations={occupations}
                                     loadingOccupations={loadingOccupations}
                                     onOccupationChange={(occupation) => changeOccupation(member.id, occupation)}
                                     onRemove={() => removeMember(member.id)}
                                 />
                             ))}
-                            <AddMemberCard isFull={isFull} onAdd={addMember} />
+                            <AddMemberCard onAdd={addMemberOrNotify} />
                         </div>
                     </section>
 
@@ -227,6 +218,7 @@ export default function SetupScreen({ onHome, onStart }: { onHome: () => void; o
                     </button>
                 </div>
             </main>
+            {notice && <Notice text={notice} />}
         </>
     );
 }
